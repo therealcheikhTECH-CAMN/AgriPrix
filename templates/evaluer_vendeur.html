@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Évaluer le vendeur — AgriPrix Sénégal{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <div class="breadcrumb-nav mb-3">
+        <a href="{{ url_for('conversation_detail', contact_id=contact.id) }}">&larr; Retour à la conversation</a>
+    </div>
+
+    <div class="app-card form-card-wrapper">
+        <div class="section-header">
+            <span class="badge-public">
+                {% if type_experience == 'TRANSACTION_DECLAREE' %}
+                    Transaction déclarée réalisée par les deux parties
+                {% else %}
+                    Évaluation basée sur un échange vérifié
+                {% endif %}
+            </span>
+            <h1 class="section-title">Évaluer {{ contact.vendeur_commercial or (contact.vendeur_prenom ~ ' ' ~ contact.vendeur_nom) }}</h1>
+            <p class="section-description">
+                Partagez votre retour honnête au sujet de l'annonce <strong>{{ contact.produit_nom }}</strong> ({{ contact.produit_region }}).
+                Votre avis aide les autres acheteurs et contribue à la certification des meilleurs producteurs.
+            </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('evaluer_vendeur', contact_id=contact.id) }}" class="eval-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+
+            {% set criteres = [
+                ('note_engagements', 'Respect des engagements', 'Respect des prix annoncés, délais et accords.'),
+                ('note_qualite', 'Qualité des produits', 'Fraîcheur, calibre et conformité à l\'annonce.'),
+                ('note_disponibilite', 'Disponibilité du vendeur', 'Réactivité et facilité pour organiser la rencontre.'),
+                ('note_communication', 'Communication', 'Clarté, courtoisie et précision des échanges.'),
+                ('note_globale', 'Satisfaction générale', 'Votre appréciation globale de cette expérience.')
+            ] %}
+
+            <div class="criteria-rating-list">
+                {% for field_name, label, aide in criteres %}
+                    <div class="criterion-rating-row">
+                        <div class="criterion-info">
+                            <strong>{{ label }} *</strong>
+                            <span class="d-block text-muted text-xs">{{ aide }}</span>
+                        </div>
+                        <div class="star-input-group" role="radiogroup" aria-label="{{ label }}">
+                            {% for val in [5, 4, 3, 2, 1] %}
+                                <input type="radio" id="{{ field_name }}_{{ val }}" name="{{ field_name }}" value="{{ val }}" {% if val == 5 %}checked{% endif %} required>
+                                <label for="{{ field_name }}_{{ val }}" title="{{ val }} étoile{{ 's' if val > 1 else '' }}">★</label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group mt-4">
+                <label for="commentaire" class="form-label">Votre commentaire (facultatif mais utile)</label>
+                <textarea id="commentaire" name="commentaire" rows="4" maxlength="1000" class="form-textarea" placeholder="Décrivez brièvement votre expérience avec ce vendeur..."></textarea>
+                <span class="form-help">Cet avis sera visible publiquement sur le profil du vendeur. Une seule évaluation est autorisée par échange.</span>
+            </div>
+
+            <div class="form-actions mt-4" style="gap:.75rem;">
+                <button type="submit" class="btn btn-primary btn-lg">Publier mon évaluation</button>
+                <a href="{{ url_for('conversation_detail', contact_id=contact.id) }}" class="btn btn-ghost">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

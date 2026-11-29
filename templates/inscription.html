@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Créer un compte — AgriPrix Sénégal{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        
+        <div class="auth-header">
+            <span class="auth-badge">Inscription gratuite</span>
+            <h1 class="auth-title">Rejoindre la communauté AgriPrix</h1>
+            <p class="auth-subtitle">
+                Choisissez votre profil pour accéder aux fonctionnalités dédiées.
+            </p>
+        </div>
+
+        <!-- Sélecteur de rôle (Vendeur vs Acheteur) -->
+        <div class="role-selector-tabs">
+            <button type="button" class="role-tab {% if role_choisi == 'vendeur' %}active{% endif %}" onclick="changerRole('vendeur')">
+                <div class="role-tab-icon">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a9 9 0 0 1 9 9v1a9 9 0 0 1-9 9 9 9 0 0 1-9-9V11a9 9 0 0 1 9-9z"></path><path d="M12 22V12"></path></svg>
+                </div>
+                <div class="role-tab-text">
+                    <strong>Paysan / Vendeur</strong>
+                    <span>Je souhaite vendre mes récoltes</span>
+                </div>
+            </button>
+
+            <button type="button" class="role-tab {% if role_choisi == 'acheteur' %}active{% endif %}" onclick="changerRole('acheteur')">
+                <div class="role-tab-icon">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                </div>
+                <div class="role-tab-text">
+                    <strong>Acheteur / Commerçant</strong>
+                    <span>Je recherche des produits agricoles</span>
+                </div>
+            </button>
+        </div>
+
+        <!-- Formulaire d'inscription -->
+        <form method="POST" action="{{ url_for('inscription') }}" class="auth-form" id="inscription-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            
+            <!-- Champ caché rôle (strictement vendeur ou acheteur) -->
+            <input type="hidden" name="role" id="role-input" value="{{ role_choisi }}">
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="prenom" class="form-label">Prénom *</label>
+                    <input type="text" id="prenom" name="prenom" value="{{ form_data.prenom if form_data else '' }}" required class="form-input" placeholder="Ex: Moussa">
+                </div>
+                <div class="form-group">
+                    <label for="nom" class="form-label">Nom de famille *</label>
+                    <input type="text" id="nom" name="nom" value="{{ form_data.nom if form_data else '' }}" required class="form-input" placeholder="Ex: Diop">
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="email" class="form-label">Adresse email *</label>
+                    <input type="email" id="email" name="email" value="{{ form_data.email if form_data else '' }}" required class="form-input" placeholder="moussa.diop@exemple.sn">
+                </div>
+                <div class="form-group">
+                    <label for="telephone" class="form-label">Numéro de téléphone *</label>
+                    <input type="tel" id="telephone" name="telephone" value="{{ form_data.telephone if form_data else '' }}" required class="form-input" placeholder="77 123 45 67">
+                    <span class="form-help">Format : 9 chiffres sénégalais (ex: 77, 78, 76, 70, 75).</span>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="region" class="form-label">Région *</label>
+                    <select id="region" name="region" required class="form-select">
+                        <option value="" disabled selected>Sélectionnez votre région...</option>
+                        {% for reg in regions_senegal %}
+                            <option value="{{ reg }}" {% if form_data and form_data.region == reg %}selected{% endif %}>{{ reg }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="departement" class="form-label">Département *</label>
+                    <input type="text" id="departement" name="departement" value="{{ form_data.departement if form_data else '' }}" required class="form-input" placeholder="Ex: Tivaouane, Mbour, Dagana...">
+                </div>
+            </div>
+
+            <!-- Commune / Marché (particulièrement pertinent pour les vendeurs) -->
+            <div class="form-group" id="commune-group">
+                <label for="commune" class="form-label">Commune ou Marché local <span id="commune-optional">(optionnel)</span></label>
+                <input type="text" id="commune" name="commune" value="{{ form_data.commune if form_data else '' }}" class="form-input" placeholder="Ex: Notto Gouye Diama, Marché Sandaga...">
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="mot_de_passe" class="form-label">Mot de passe *</label>
+                    <input type="password" id="mot_de_passe" name="mot_de_passe" required minlength="8" class="form-input" placeholder="8 caractères minimum">
+                </div>
+                <div class="form-group">
+                    <label for="confirmation" class="form-label">Confirmation *</label>
+                    <input type="password" id="confirmation" name="confirmation" required minlength="8" class="form-input" placeholder="Répétez le mot de passe">
+                </div>
+            </div>
+
+            <div class="form-actions mt-4">
+                <button type="submit" class="btn btn-primary w-100 btn-lg">
+                    Créer mon compte
+                </button>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            <p>Vous possédez déjà un compte ? <a href="{{ url_for('connexion') }}">Connectez-vous ici</a>.</p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function changerRole(role) {
+        document.getElementById('role-input').value = role;
+        const tabs = document.querySelectorAll('.role-tab');
+        if (role === 'vendeur') {
+            tabs[0].classList.add('active');
+            tabs[1].classList.remove('active');
+            document.getElementById('commune-optional').textContent = '(fortement recommandé)';
+        } else {
+            tabs[0].classList.remove('active');
+            tabs[1].classList.add('active');
+            document.getElementById('commune-optional').textContent = '(optionnel)';
+        }
+    }
+</script>
+{% endblock %}

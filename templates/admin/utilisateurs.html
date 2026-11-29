@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des Utilisateurs — Administration AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('admin_dashboard') }}">&larr; Tableau de bord admin</a>
+            </div>
+            <h1 class="page-title">Gestion des utilisateurs</h1>
+            <p class="page-subtitle">Contrôle des comptes, suspension et vérification réelle des profils producteurs.</p>
+        </div>
+
+        <div class="filter-pills-bar">
+            <a href="{{ url_for('admin_utilisateurs') }}" class="pill-btn {% if not role_filtre %}active{% endif %}">Tous</a>
+            <a href="{{ url_for('admin_utilisateurs', role='vendeur') }}" class="pill-btn {% if role_filtre == 'vendeur' %}active{% endif %}">Producteurs / Vendeurs</a>
+            <a href="{{ url_for('admin_utilisateurs', role='acheteur') }}" class="pill-btn {% if role_filtre == 'acheteur' %}active{% endif %}">Acheteurs</a>
+            <a href="{{ url_for('admin_utilisateurs', role='admin') }}" class="pill-btn {% if role_filtre == 'admin' %}active{% endif %}">Administrateurs</a>
+        </div>
+    </div>
+
+    <div class="card-table-wrap">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom &amp; Prénom</th>
+                        <th>Email / Tél.</th>
+                        <th>Rôle</th>
+                        <th>Localité</th>
+                        <th>Statut</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in utilisateurs %}
+                        <tr>
+                            <td>#{{ u.id }}</td>
+                            <td>
+                                <strong>{{ u.prenom }} {{ u.nom }}</strong>
+                                {% if u.verifie %}<span class="seller-badge verified-badge" style="margin-left:.3rem;">✓ Vérifié</span>{% endif %}
+                                {% if u.nom_commercial %}<span class="d-block text-muted text-xs">{{ u.nom_commercial }}</span>{% endif %}
+                            </td>
+                            <td>
+                                {{ u.email }}
+                                <span class="d-block text-muted text-xs">{{ u.telephone }}</span>
+                            </td>
+                            <td><span class="role-pill role-{{ u.role }}">{{ u.role }}</span></td>
+                            <td>{{ u.region }} ({{ u.departement }})</td>
+                            <td>
+                                <span class="status-badge status-{{ u.statut }}">
+                                    {{ 'Actif' if u.statut == 'actif' else 'Suspendu' }}
+                                </span>
+                            </td>
+                            <td class="text-right">
+                                <div class="table-actions-group">
+                                    {% if u.role == 'vendeur' %}
+                                        <form method="POST" action="{{ url_for('admin_utilisateur_verifier', user_id=u.id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-xs {% if u.verifie %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                                                {{ 'Retirer badge' if u.verifie else 'Vérifier producteur' }}
+                                            </button>
+                                        </form>
+                                    {% endif %}
+
+                                    {% if u.id != current_user.id %}
+                                        <form method="POST" action="{{ url_for('admin_utilisateur_toggle', user_id=u.id) }}" class="d-inline" onsubmit="return confirm('Confirmez-vous le changement de statut pour cet utilisateur ?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-xs {% if u.statut == 'actif' %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                                {{ 'Suspendre' if u.statut == 'actif' else 'Réactiver' }}
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="text-muted text-xs">Mon compte</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

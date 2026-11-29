@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_message, product_image, product_card %}
+
+{% block title %}Espace Acheteur — Tableau de Bord AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <span class="role-badge-lg role-acheteur">Espace Acheteur</span>
+            <h1 class="page-title">Bonjour, {{ current_user.prenom }} {{ current_user.nom }}</h1>
+            <p class="page-subtitle">Retrouvez vos favoris, vos conversations avec les producteurs et vos dernières consultations.</p>
+        </div>
+        <div class="header-action-btns">
+            <a href="{{ url_for('marketplace') }}" class="btn btn-primary">Explorer la Marketplace</a>
+            <a href="{{ url_for('acheteur_favoris') }}" class="btn btn-outline-primary">Mes favoris ({{ nb_favoris }})</a>
+            <a href="{{ url_for('acheteur_demandes') }}" class="btn btn-outline-primary">Mes conversations ({{ nb_demandes }})</a>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="stats-grid-4">
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Favoris</span>
+                <span class="stat-value">{{ nb_favoris }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-emerald">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Demandes envoyées</span>
+                <span class="stat-value">{{ nb_demandes }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Réponses vendeurs</span>
+                <span class="stat-value">{{ nb_reponses }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Annonces en ligne</span>
+                <span class="stat-value">{{ nb_produits_marche }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recherche rapide -->
+    <div class="filter-panel mb-4">
+        <form method="GET" action="{{ url_for('marketplace') }}" style="display:flex;gap:.75rem;flex-wrap:wrap;">
+            <input type="text" name="q" placeholder="Rechercher une récolte sur la Marketplace (ex: Oignons, Riz, Tomates...)" class="form-input" style="flex:1;min-width:220px;">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+        </form>
+    </div>
+
+    <div class="dashboard-columns">
+        <!-- Favoris récents -->
+        <div class="dash-col">
+            <div class="card-table-wrap">
+                <div class="card-table-header">
+                    <h3>Mes favoris récents</h3>
+                    <a href="{{ url_for('acheteur_favoris') }}" class="view-all-link">Tous mes favoris &rarr;</a>
+                </div>
+                {% if favoris_recents %}
+                    <div class="contacts-list">
+                        {% for f in favoris_recents %}
+                            <div class="contact-item" style="flex-direction:row;align-items:center;justify-content:space-between;">
+                                <div class="table-product-item">
+                                    <img src="{{ product_image(f) }}" alt="" class="table-thumb">
+                                    <div>
+                                        <strong>{{ f.nom }}</strong>
+                                        <span class="d-block text-muted text-sm">{{ f.region }} · {{ "{:,.0f}".format(f.prix).replace(',', ' ') }} FCFA / {{ f.unite }}</span>
+                                    </div>
+                                </div>
+                                <a href="{{ url_for('produit_detail', produit_id=f.id) }}" class="btn btn-xs btn-outline-primary">Voir</a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state-mini">
+                        <p>Aucun produit enregistré en favori.</p>
+                        <a href="{{ url_for('marketplace') }}" class="btn btn-sm btn-outline-primary mt-2">Parcourir la Marketplace</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Conversations récentes -->
+        <div class="dash-col">
+            <div class="card-table-wrap">
+                <div class="card-table-header">
+                    <h3>Mes conversations récentes</h3>
+                    <a href="{{ url_for('acheteur_demandes') }}" class="view-all-link">Toutes mes conversations &rarr;</a>
+                </div>
+                {% if demandes_recentes %}
+                    <div class="contacts-list">
+                        {% for d in demandes_recentes %}
+                            <div class="contact-item">
+                                <div class="contact-item-header">
+                                    <strong>{{ d.produit_nom }}</strong>
+                                    {{ badge_statut_message(d.statut) }}
+                                </div>
+                                <span class="text-muted text-sm">Producteur : {{ d.vendeur_prenom }} {{ d.vendeur_nom }}</span>
+                                <p class="contact-message-body">"{{ d.message[:100] }}{% if d.message|length > 100 %}...{% endif %}"</p>
+                                <div>
+                                    <a href="{{ url_for('conversation_detail', contact_id=d.id) }}" class="btn btn-xs btn-primary">Ouvrir la conversation</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state-mini">
+                        <p>Aucune demande envoyée pour le moment.</p>
+                        <span class="text-muted text-sm">Contactez un producteur depuis une fiche annonce pour démarrer un échange.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Dernières consultations -->
+    {% if dernieres_consultations %}
+        <div class="mt-4">
+            <h2 class="h-display" style="font-size:1.45rem;margin-bottom:1.25rem;">Vos dernières consultations</h2>
+            <div class="pgrid">
+                {% for p in dernieres_consultations %}
+                    {{ product_card(p) }}
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

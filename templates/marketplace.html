@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+
+{% block title %}AgriPrix — Petites Annonces & Marketplace Agricole du Sénégal{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <!-- En-tête Marketplace -->
+    <div class="marketplace-header">
+        <div class="marketplace-header-content">
+            <span class="badge-public">Petites annonces · Mise en relation directe sans paiement en ligne</span>
+            <h1 class="page-title">Marketplace Agricole du Sénégal</h1>
+            <p class="page-subtitle">
+                Consultez les récoltes publiées directement par les producteurs et organisez vos échanges sans intermédiaire financier.
+            </p>
+        </div>
+        {% if current_user and current_user.role == 'vendeur' %}
+            <a href="{{ url_for('vendeur_produit_ajouter') }}" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Publier une annonce
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Panneau de filtres avancés (100% backend) -->
+    <div class="filter-panel">
+        <form method="GET" action="{{ url_for('marketplace') }}" class="filter-form">
+            <div class="filter-row filter-row-main">
+                <!-- Recherche -->
+                <div class="filter-group search-group">
+                    <label for="q" class="filter-label">Rechercher</label>
+                    <div class="input-icon-wrap">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="q" name="q" value="{{ recherche }}" placeholder="Oignons, riz, tomate, marché..." class="form-input">
+                    </div>
+                </div>
+
+                <!-- Catégorie -->
+                <div class="filter-group">
+                    <label for="categorie" class="filter-label">Catégorie</label>
+                    <select id="categorie" name="categorie" class="form-select">
+                        <option value="">Toutes</option>
+                        {% for cat in categories_produits %}
+                            <option value="{{ cat }}" {% if categorie_active == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Région -->
+                <div class="filter-group">
+                    <label for="region" class="filter-label">Région</label>
+                    <select id="region" name="region" class="form-select">
+                        <option value="">Toutes</option>
+                        {% for reg in regions_senegal %}
+                            <option value="{{ reg }}" {% if region_active == reg %}selected{% endif %}>{{ reg }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Tri -->
+                <div class="filter-group">
+                    <label for="tri" class="filter-label">Trier par</label>
+                    <select id="tri" name="tri" class="form-select">
+                        <option value="recent" {% if tri_actif == 'recent' %}selected{% endif %}>Plus récentes</option>
+                        <option value="ancien" {% if tri_actif == 'ancien' %}selected{% endif %}>Plus anciennes</option>
+                        <option value="prix_asc" {% if tri_actif == 'prix_asc' %}selected{% endif %}>Prix croissant</option>
+                        <option value="prix_desc" {% if tri_actif == 'prix_desc' %}selected{% endif %}>Prix décroissant</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-row filter-row-secondary mt-3">
+                <!-- Département -->
+                <div class="filter-group">
+                    <label for="departement" class="filter-label">Département</label>
+                    <input type="text" id="departement" name="departement" list="liste-departements" value="{{ departement_actif }}" placeholder="Ex: Thiès, Dagana..." class="form-input">
+                    <datalist id="liste-departements">
+                        {% for d in departements_dispo %}<option value="{{ d }}">{% endfor %}
+                    </datalist>
+                </div>
+
+                <!-- Commune -->
+                <div class="filter-group">
+                    <label for="commune" class="filter-label">Commune</label>
+                    <input type="text" id="commune" name="commune" list="liste-communes" value="{{ commune_active }}" placeholder="Ex: Ross Béthio..." class="form-input">
+                    <datalist id="liste-communes">
+                        {% for c in communes_dispo %}<option value="{{ c }}">{% endfor %}
+                    </datalist>
+                </div>
+
+                <!-- Prix min -->
+                <div class="filter-group">
+                    <label for="prix_min" class="filter-label">Prix min (FCFA)</label>
+                    <input type="number" min="0" id="prix_min" name="prix_min" value="{{ prix_min }}" placeholder="0" class="form-input">
+                </div>
+
+                <!-- Prix max -->
+                <div class="filter-group">
+                    <label for="prix_max" class="filter-label">Prix max (FCFA)</label>
+                    <input type="number" min="0" id="prix_max" name="prix_max" value="{{ prix_max }}" placeholder="50000" class="form-input">
+                </div>
+
+                <!-- Actions -->
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Appliquer</button>
+                    {% if recherche or categorie_active or region_active or departement_actif or commune_active or prix_min or prix_max or tri_actif != 'recent' %}
+                        <a href="{{ url_for('marketplace') }}" class="btn btn-ghost">Réinitialiser</a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Résultats -->
+    <div class="marketplace-results-header">
+        <span class="results-count">
+            <strong>{{ total_produits }}</strong> annonce{{ 's' if total_produits > 1 else '' }} disponible{{ 's' if total_produits > 1 else '' }}
+            {% if total_pages > 1 %} — Page {{ page }} / {{ total_pages }}{% endif %}
+        </span>
+    </div>
+
+    {% if produits %}
+        <div class="pgrid">
+            {% set is_buyer = current_user and current_user.role == 'acheteur' %}
+            {% for p in produits %}
+                {{ product_card(p, show_fav=is_buyer, is_fav=(p.id in favoris_ids)) }}
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+            <nav class="pagination-bar" aria-label="Pagination des annonces">
+                {% if page > 1 %}
+                    <a class="page-btn" href="{{ url_for('marketplace', q=recherche, categorie=categorie_active, region=region_active, departement=departement_actif, commune=commune_active, prix_min=prix_min, prix_max=prix_max, tri=tri_actif, page=page-1) }}">&larr; Précédent</a>
+                {% endif %}
+                {% for num in range(1, total_pages + 1) %}
+                    <a class="page-btn {% if num == page %}active{% endif %}" href="{{ url_for('marketplace', q=recherche, categorie=categorie_active, region=region_active, departement=departement_actif, commune=commune_active, prix_min=prix_min, prix_max=prix_max, tri=tri_actif, page=num) }}">{{ num }}</a>
+                {% endfor %}
+                {% if page < total_pages %}
+                    <a class="page-btn" href="{{ url_for('marketplace', q=recherche, categorie=categorie_active, region=region_active, departement=departement_actif, commune=commune_active, prix_min=prix_min, prix_max=prix_max, tri=tri_actif, page=page+1) }}">Suivant &rarr;</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="empty-state-box">
+            <div class="empty-icon">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
+            <h3>Aucune annonce ne correspond à vos critères</h3>
+            <p>Essayez d'élargir votre recherche ou de modifier les filtres géographiques et de prix.</p>
+            <a href="{{ url_for('marketplace') }}" class="btn btn-primary mt-2">Voir toutes les annonces</a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    document.querySelectorAll('.btn-favorite-heart').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const produitId = btn.getAttribute('data-produit-id');
+            try {
+                const res = await fetch(`/api/favoris/toggle/${produitId}`, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRFToken': csrfToken }
+                });
+                const data = await res.json();
+                if (data.succes) {
+                    btn.classList.toggle('active', data.action === 'ajoute');
+                }
+            } catch(err) {
+                console.error(err);
+            }
+        });
+    });
+</script>
+{% endblock %}

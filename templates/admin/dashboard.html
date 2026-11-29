@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_annonce %}
+
+{% block title %}Administration — Tableau de Bord AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <span class="role-badge-lg role-admin">Espace Administrateur Sécurisé</span>
+            <h1 class="page-title">Panneau d'Administration AgriPrix</h1>
+            <p class="page-subtitle">Validation des annonces, modération des signalements, vérification des producteurs et audit.</p>
+        </div>
+        <div class="header-action-btns">
+            <a href="{{ url_for('admin_annonces', statut='EN_ATTENTE') }}" class="btn btn-primary">
+                En attente ({{ annonces_en_attente }})
+            </a>
+            <a href="{{ url_for('admin_certifications') }}" class="btn btn-outline-success">
+                ★ Certification des vendeurs {% if nb_certifications_en_examen|default(0) > 0 %}({{ nb_certifications_en_examen }}){% endif %}
+            </a>
+            <a href="{{ url_for('admin_signalements', statut='OUVERT') }}" class="btn btn-outline-danger">
+                Signalements ({{ signalements_ouverts }})
+            </a>
+            <a href="{{ url_for('admin_utilisateurs') }}" class="btn btn-outline-primary">Utilisateurs</a>
+            <a href="{{ url_for('admin_journal') }}" class="btn btn-ghost">Journal</a>
+        </div>
+    </div>
+
+    <!-- Statistiques Marketplace -->
+    <div class="stats-grid-6">
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Utilisateurs ({{ total_vendeurs }}V / {{ total_acheteurs }}A)</span>
+                <span class="stat-value">{{ total_utilisateurs }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Annonces publiées</span>
+                <span class="stat-value">{{ annonces_publiees }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">En attente validation</span>
+                <span class="stat-value">{{ annonces_en_attente }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-teal">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Signalements ouverts</span>
+                <span class="stat-value">{{ signalements_ouverts }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-emerald">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Producteurs vérifiés</span>
+                <span class="stat-value">{{ vendeurs_verifies }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Mises en relation</span>
+                <span class="stat-value">{{ total_contacts }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-columns mt-4">
+        <div class="dash-col">
+            <div class="card-table-wrap">
+                <div class="card-table-header">
+                    <h3>Derniers utilisateurs inscrits</h3>
+                    <a href="{{ url_for('admin_utilisateurs') }}" class="view-all-link">Gérer &rarr;</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Utilisateur</th>
+                                <th>Rôle</th>
+                                <th>Région</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in derniers_utilisateurs %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ u.prenom }} {{ u.nom }}</strong>
+                                        {% if u.verifie %}<span class="verified-inline" title="Vérifié">✓</span>{% endif %}
+                                        <span class="d-block text-muted text-sm">{{ u.email }}</span>
+                                    </td>
+                                    <td><span class="role-pill role-{{ u.role }}">{{ u.role }}</span></td>
+                                    <td>{{ u.region }}</td>
+                                    <td><span class="status-badge status-{{ u.statut }}">{{ u.statut }}</span></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-col">
+            <div class="card-table-wrap">
+                <div class="card-table-header">
+                    <h3>Annonces récentes / à valider</h3>
+                    <a href="{{ url_for('admin_annonces') }}" class="view-all-link">Toutes les annonces &rarr;</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th>Vendeur</th>
+                                <th>Prix</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in dernieres_annonces %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ a.nom }}</strong>
+                                        <span class="d-block text-muted text-sm">{{ a.categorie }} · {{ a.region }}</span>
+                                    </td>
+                                    <td>{{ a.vendeur_prenom }} {{ a.vendeur_nom }}</td>
+                                    <td>{{ "{:,.0f}".format(a.prix).replace(',', ' ') }} F</td>
+                                    <td>{{ badge_statut_annonce(a.statut) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Journal récent -->
+    <div class="card-table-wrap mt-4">
+        <div class="card-table-header">
+            <h3>Dernières actions administratives</h3>
+            <a href="{{ url_for('admin_journal') }}" class="view-all-link">Journal complet &rarr;</a>
+        </div>
+        {% if journal_recent %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date / Heure</th>
+                            <th>Administrateur</th>
+                            <th>Action</th>
+                            <th>Cible</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for j in journal_recent %}
+                            <tr>
+                                <td>{{ j.date_action }}</td>
+                                <td><strong>{{ j.admin_prenom }} {{ j.admin_nom }}</strong></td>
+                                <td><span class="badge-action">{{ j.action }}</span></td>
+                                <td>{{ j.cible }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state-mini"><p>Aucune action enregistrée pour le moment.</p></div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Profil Vendeur — Espace Vendeur AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('vendeur_dashboard') }}">&larr; Tableau de bord</a>
+            </div>
+            <h1 class="page-title">Mon profil producteur</h1>
+            <p class="page-subtitle">Choisissez les informations visibles sur votre fiche publique et vos préférences de confidentialité.</p>
+        </div>
+        <a href="{{ url_for('profil_vendeur_public', vendeur_id=vendeur.id) }}" class="btn btn-outline-primary">
+            Voir ma fiche publique &rarr;
+        </a>
+    </div>
+
+    <div class="app-card form-card-wrapper">
+        <form method="POST" action="{{ url_for('vendeur_profil') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="nom_commercial" class="form-label">Nom commercial / Ferme / Coopérative</label>
+                    <input type="text" id="nom_commercial" name="nom_commercial" value="{{ vendeur.nom_commercial or '' }}" class="form-input" placeholder="Ex: Ferme des Niayes, Coopérative Diallo...">
+                </div>
+
+                <div class="form-group">
+                    <label for="telephone" class="form-label">Numéro de téléphone *</label>
+                    <input type="tel" id="telephone" name="telephone" value="{{ vendeur.telephone }}" required class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label for="region" class="form-label">Région *</label>
+                    <select id="region" name="region" required class="form-select">
+                        {% for reg in regions_senegal %}
+                            <option value="{{ reg }}" {% if vendeur.region == reg %}selected{% endif %}>{{ reg }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="departement" class="form-label">Département *</label>
+                    <input type="text" id="departement" name="departement" value="{{ vendeur.departement }}" required class="form-input">
+                </div>
+
+                <div class="form-group">
+                    <label for="commune" class="form-label">Commune</label>
+                    <input type="text" id="commune" name="commune" value="{{ vendeur.commune or '' }}" class="form-input">
+                </div>
+            </div>
+
+            <div class="form-group mt-3">
+                <label for="presentation" class="form-label">Présentation de votre exploitation</label>
+                <textarea id="presentation" name="presentation" rows="4" class="form-textarea" placeholder="Présentez vos cultures principales, votre expérience, vos zones de livraison...">{{ vendeur.presentation or '' }}</textarea>
+            </div>
+
+            <div class="privacy-box mt-3">
+                <label class="checkbox-row">
+                    <input type="checkbox" name="afficher_telephone" value="1" {% if vendeur.afficher_telephone %}checked{% endif %}>
+                    <span>
+                        <strong>Rendre mon numéro de téléphone visible publiquement (et activer le bouton WhatsApp)</strong>
+                        <small class="d-block text-muted">Si décoché, votre numéro reste privé et les acheteurs vous contactent uniquement via la messagerie interne AgriPrix.</small>
+                    </span>
+                </label>
+            </div>
+
+            <div class="form-actions mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">Enregistrer mon profil</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

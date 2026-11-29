@@ -1,0 +1,12 @@
+{
+    "prix_detail": {
+        "MAE_FCFA": 39.44,
+        "RMSE_FCFA": 52.39,
+        "R2": 0.8997
+    },
+    "prix_gros": {
+        "MAE_FCFA": 35.0,
+        "RMSE_FCFA": 46.42,
+        "R2": 0.8849
+    }
+}

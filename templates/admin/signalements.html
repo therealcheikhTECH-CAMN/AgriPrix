@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_annonce %}
+
+{% block title %}Gestion des Signalements — Administration AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('admin_dashboard') }}">&larr; Tableau de bord admin</a>
+            </div>
+            <h1 class="page-title">Modération des signalements</h1>
+            <p class="page-subtitle">Traitez les annonces signalées par la communauté et archivez les décisions.</p>
+        </div>
+        <div class="filter-pills-bar">
+            <a href="{{ url_for('admin_signalements') }}" class="pill-btn {% if not statut_filtre %}active{% endif %}">Tous</a>
+            <a href="{{ url_for('admin_signalements', statut='OUVERT') }}" class="pill-btn {% if statut_filtre == 'OUVERT' %}active{% endif %}">Ouverts</a>
+            <a href="{{ url_for('admin_signalements', statut='TRAITE') }}" class="pill-btn {% if statut_filtre == 'TRAITE' %}active{% endif %}">Traités</a>
+            <a href="{{ url_for('admin_signalements', statut='REJETE') }}" class="pill-btn {% if statut_filtre == 'REJETE' %}active{% endif %}">Rejetés</a>
+        </div>
+    </div>
+
+    <div class="card-table-wrap">
+        {% if signalements %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Annonce concernée</th>
+                            <th>Motif &amp; détails</th>
+                            <th>Signalé par</th>
+                            <th>Statut</th>
+                            <th class="text-right">Décision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in signalements %}
+                            <tr>
+                                <td>#{{ s.id }}</td>
+                                <td>
+                                    <strong>{{ s.produit_nom }}</strong>
+                                    <span class="d-block text-muted text-xs">Vendeur : {{ s.vendeur_prenom }} {{ s.vendeur_nom }}</span>
+                                    {{ badge_statut_annonce(s.produit_statut) }}
+                                </td>
+                                <td>
+                                    <strong>{{ s.motif }}</strong>
+                                    {% if s.details %}<span class="d-block text-muted text-sm">{{ s.details }}</span>{% endif %}
+                                    {% if s.decision_admin %}<span class="d-block text-xs" style="color:var(--color-primary);">Décision : {{ s.decision_admin }}</span>{% endif %}
+                                </td>
+                                <td>
+                                    {% if s.auteur_nom %}{{ s.auteur_prenom }} {{ s.auteur_nom }}{% else %}Visiteur{% endif %}
+                                    <span class="d-block text-muted text-xs">{{ s.date_creation[:16] }}</span>
+                                </td>
+                                <td><span class="status-badge status-{{ s.statut|lower }}">{{ s.statut }}</span></td>
+                                <td class="text-right">
+                                    {% if s.statut == 'OUVERT' %}
+                                        <form method="POST" action="{{ url_for('admin_signalement_traiter', signalement_id=s.id) }}" style="display:flex;flex-direction:column;gap:.35rem;align-items:flex-end;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="text" name="decision_admin" placeholder="Note de modération (optionnel)" class="form-input" style="max-width:220px;padding:.3rem .55rem;font-size:.8rem;">
+                                            <div class="table-actions-group">
+                                                <button type="submit" name="action" value="suspendre_annonce" class="btn btn-xs btn-outline-danger">Suspendre l'annonce</button>
+                                                <button type="submit" name="action" value="traiter" class="btn btn-xs btn-outline-success">Marquer traité</button>
+                                                <button type="submit" name="action" value="rejeter" class="btn btn-xs btn-ghost">Rejeter</button>
+                                            </div>
+                                        </form>
+                                    {% else %}
+                                        <span class="text-muted text-xs">Clôturé</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <h3>Aucun signalement</h3>
+                <p>Tout est conforme sur la Marketplace pour le moment.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

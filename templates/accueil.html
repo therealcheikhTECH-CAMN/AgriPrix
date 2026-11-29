@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card, product_image %}
+
+{% block title %}AgriPrix — Prix agricoles par IA & marketplace directe au Sénégal{% endblock %}
+{% block body_class %}home{% endblock %}
+
+{% block content %}
+
+<!-- ========================================================
+     1. HERO
+     ======================================================== -->
+<section class="home-hero" aria-labelledby="hero-title">
+    <div class="home-hero-bg" aria-hidden="true">
+        <img src="{{ url_for('static', filename='img/home/hero.jpg') }}" alt="" fetchpriority="high"
+             onerror="this.style.display='none'">
+    </div>
+
+    <div class="wrap home-hero-grid">
+        <div class="hero-copy">
+            <span class="hero-pill"><b>Nouveau</b> Estimation des prix par intelligence artificielle</span>
+
+            <h1 id="hero-title">Le juste prix des récoltes, <em>du champ au marché.</em></h1>
+
+            <p class="hero-lead">
+                AgriPrix aide les producteurs, commerçants et acheteurs sénégalais à connaître les prix de gros et de détail grâce à l'IA,
+                puis à vendre ou acheter directement sur une marketplace sans intermédiaire imposé.
+            </p>
+
+            <div class="hero-ctas">
+                <a href="{{ url_for('estimation') }}" class="btn btn-xl btn-accent">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+                    Estimer les prix
+                </a>
+                <a href="{{ url_for('marketplace') }}" class="btn btn-xl btn-glass">
+                    Explorer les produits
+                    <svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+
+            <ul class="hero-trust">
+                <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+                    Estimation gratuite, sans inscription
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+                    14 régions couvertes
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+                    Contact direct producteur
+                </li>
+            </ul>
+        </div>
+
+        <!-- Carte d'estimation (valeurs réelles recalculées par l'API) -->
+        <div class="hero-visual reveal">
+            <div class="hero-card" id="hero-estimate"
+                 data-produit="Oignon" data-region="Dakar" data-marche="Marché Sandaga"
+                 data-periode="Saison sèche" data-annee="2024" data-mois="3">
+                <div class="hero-card-head">
+                    <div class="hero-card-title">
+                        <span class="ico">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </span>
+                        Estimation IA
+                    </div>
+                    <span class="live-dot">Modèle actif</span>
+                </div>
+                <div class="param-chips">
+                    <span>Oignon</span><span>Dakar</span><span>Marché Sandaga</span><span>Saison sèche</span><span>Mars 2024</span>
+                </div>
+                <div class="price-duo">
+                    <div class="price-tile gros">
+                        <small>Prix de gros</small>
+                        <strong data-field="gros">485</strong>
+                        <em>FCFA / kg</em>
+                    </div>
+                    <div class="price-tile detail">
+                        <small>Prix de détail</small>
+                        <strong data-field="detail">610</strong>
+                        <em>FCFA / kg</em>
+                    </div>
+                </div>
+                <div class="hero-card-foot">
+                    <span>Exemple calculé par nos modèles</span>
+                    <a href="{{ url_for('estimation') }}">Essayer &rarr;</a>
+                </div>
+
+                <div class="hero-badge-float">
+                    <span class="ico">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    </span>
+                    <div>
+                        <b>{{ nb_produits }} annonce{{ 's' if nb_produits > 1 else '' }} active{{ 's' if nb_produits > 1 else '' }}</b>
+                        <span>sur la marketplace</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================================
+     2. CHIFFRES CLÉS
+     ======================================================== -->
+<section class="home-stats" aria-label="AgriPrix en chiffres">
+    <div class="wrap">
+        <div class="stats-bar reveal">
+            <div><strong data-count="16">16</strong><span>produits agricoles suivis</span></div>
+            <div><strong data-count="14">14</strong><span>régions du Sénégal</span></div>
+            <div><strong data-count="20">20</strong><span>marchés de référence</span></div>
+            <div><strong data-count="{{ nb_produits }}">{{ nb_produits }}</strong><span>annonces en ligne</span></div>
+            <div><strong data-count="{{ nb_vendeurs }}">{{ nb_vendeurs }}</strong><span>producteurs inscrits</span></div>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================================
+     3. MOTEUR DE PRÉDICTION IA
+     ======================================================== -->
+<section class="home-section" id="ia" aria-labelledby="ia-title">
+    <div class="wrap ai-grid">
+        <div class="reveal">
+            <span class="eyebrow">Moteur de prédiction</span>
+            <h2 id="ia-title" class="h-display h-section">Anticipez les prix avant d'aller au marché.</h2>
+            <p class="lead">
+                Nos modèles d'apprentissage automatique estiment simultanément le prix de gros et le prix de détail d'un produit,
+                selon le marché, la région, la saison et la période de l'année.
+            </p>
+
+            <div class="free-badge">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                Accessible librement, sans compte ni connexion
+            </div>
+
+            <ul class="feature-list">
+                <li>
+                    <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                    <div><b>Deux estimations en un calcul</b><p>Prix de gros et prix de détail en FCFA/kg, pour comparer immédiatement les marges.</p></div>
+                </li>
+                <li>
+                    <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                    <div><b>Ancré dans le terrain</b><p>16 produits, 14 régions et 20 marchés de référence, de Sandaga au marché Sor.</p></div>
+                </li>
+                <li>
+                    <span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>
+                    <div><b>Sensible aux saisons</b><p>Hivernage ou saison sèche, mois et année sont pris en compte par les modèles.</p></div>
+                </li>
+            </ul>
+
+            <a href="{{ url_for('estimation') }}" class="btn btn-xl btn-dark">
+                Lancer une estimation
+                <svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+        </div>
+
+        <div class="app-mock reveal" id="ai-estimate"
+             data-produit="Tomate" data-region="Thiès" data-marche="Marché central de Thiès"
+             data-periode="Hivernage" data-annee="2024" data-mois="8">
+            <div class="app-mock-bar">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <span class="ttl">agriprix.sn / estimation</span>
+                <span class="live-dot" style="color:#95d5b2">En direct</span>
+            </div>
+            <div class="app-mock-body">
+                <div class="mock-fields">
+                    <div class="mock-field"><small>Produit</small><span>Tomate</span></div>
+                    <div class="mock-field"><small>Région</small><span>Thiès</span></div>
+                    <div class="mock-field"><small>Marché</small><span>Central de Thiès</span></div>
+                    <div class="mock-field"><small>Période</small><span>Hivernage</span></div>
+                    <div class="mock-field"><small>Mois</small><span>Août</span></div>
+                    <div class="mock-field"><small>Année</small><span>2024</span></div>
+                </div>
+
+                <div class="mock-results">
+                    <div class="mock-result gros">
+                        <span class="tag">Prix de gros</span>
+                        <div class="val"><strong data-field="gros">497</strong><span>FCFA / kg</span></div>
+                        <p>Achats par lots, grossistes</p>
+                        <div class="mock-bar-track"><div class="mock-bar-fill" data-bar="gros" style="--w:80%"></div></div>
+                    </div>
+                    <div class="mock-result detail">
+                        <span class="tag">Prix de détail</span>
+                        <div class="val"><strong data-field="detail">617</strong><span>FCFA / kg</span></div>
+                        <p>Vente aux consommateurs</p>
+                        <div class="mock-bar-track"><div class="mock-bar-fill" data-bar="detail" style="--w:100%"></div></div>
+                    </div>
+                </div>
+
+                <div class="mock-margin">
+                    <span>Écart gros → détail</span>
+                    <b><span data-field="ecart">+119</span> FCFA / kg</b>
+                </div>
+
+                <p class="mock-note">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Prototype : estimations issues de données d'entraînement principalement simulées, sans valeur de cotation officielle.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================================
+     4. MARKETPLACE
+     ======================================================== -->
+<section class="home-section tinted" id="marketplace" aria-labelledby="mp-title">
+    <div class="wrap">
+        <div class="section-head reveal">
+            <div>
+                <span class="eyebrow">Marketplace agricole</span>
+                <h2 id="mp-title" class="h-display h-section">Récoltes fraîches, directement des producteurs.</h2>
+                <p class="lead">Parcourez les offres publiées par les paysans et coopératives : prix affiché, quantité disponible, région de provenance et contact direct.</p>
+            </div>
+            <a href="{{ url_for('marketplace') }}" class="btn btn-xl btn-outline-primary">
+                Voir toutes les annonces
+                <svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+        </div>
+
+        <div class="cat-chips reveal">
+            <a href="{{ url_for('marketplace') }}" class="cat-chip all">Tout voir</a>
+            {% for cat in categories_produits %}
+                <a href="{{ url_for('marketplace', categorie=cat) }}" class="cat-chip">{{ cat }}</a>
+            {% endfor %}
+        </div>
+
+        {% if produits_vitrine %}
+            <div class="pgrid">
+                {% for p in produits_vitrine %}
+                    {{ product_card(p) }}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-market">
+                <h3 class="h-display" style="font-size:1.4rem">Aucune annonce pour le moment</h3>
+                <p>Soyez le premier producteur à proposer votre récolte.</p>
+                <a href="{{ url_for('inscription', role='vendeur') }}" class="btn btn-primary">Publier une annonce</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ========================================================
+     5. PARCOURS PRODUCTEUR / ACHETEUR
+     ======================================================== -->
+<section class="home-section white" aria-labelledby="how-title">
+    <div class="wrap">
+        <div class="journey">
+            <div class="journey-media reveal">
+                <div class="photo">
+                    <img src="{{ url_for('static', filename='img/home/farmer.jpg') }}" alt="Productrice sénégalaise tenant un panier de légumes fraîchement récoltés" loading="lazy" onerror="this.style.display='none'">
+                </div>
+                <div class="float-card">
+                    <div class="row">
+                        <img class="thumb" src="{{ url_for('static', filename='img/produits/oignon.jpg') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+                        <div>
+                            <small>Annonce publiée</small>
+                            <b>Oignons violets — 450 FCFA/kg</b>
+                            <span>Thiès · 1 500 kg disponibles</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal">
+                <span class="eyebrow">Pour les producteurs</span>
+                <h2 id="how-title" class="h-display h-section">Vendez vos récoltes au juste prix.</h2>
+                <p class="lead">Publiez vos produits en quelques minutes et recevez les demandes d'acheteurs de tout le pays.</p>
+                <ol class="steps">
+                    <li><div><b>Vérifiez le prix du marché</b><p>Consultez l'estimation IA de gros et de détail pour votre produit et votre région.</p></div></li>
+                    <li><div><b>Publiez votre annonce</b><p>Photo, quantité, unité, prix et lieu d'enlèvement : votre offre est en ligne immédiatement.</p></div></li>
+                    <li><div><b>Recevez les acheteurs</b><p>Les demandes arrivent dans votre espace vendeur, avec le numéro de rappel de l'acheteur.</p></div></li>
+                </ol>
+                <a href="{{ url_for('inscription', role='vendeur') }}" class="btn btn-xl btn-primary">Créer un compte producteur</a>
+            </div>
+        </div>
+
+        <div class="journey reverse">
+            <div class="journey-media reveal">
+                <div class="photo">
+                    <img src="{{ url_for('static', filename='img/home/market.jpg') }}" alt="Étal de marché sénégalais avec oignons, tomates et piments" loading="lazy" onerror="this.style.display='none'">
+                </div>
+                <div class="float-card">
+                    <div class="row">
+                        <span class="thumb" style="display:grid;place-items:center;color:#2d6a4f;background:#e8f5e9">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </span>
+                        <div>
+                            <small>Demande envoyée</small>
+                            <b>« 200 kg livrables à Pikine ? »</b>
+                            <span>Réponse directe du producteur</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal">
+                <span class="eyebrow">Pour les acheteurs</span>
+                <h2 class="h-display h-section">Achetez à la source, en toute transparence.</h2>
+                <p class="lead">Commerçants, restaurateurs ou grossistes : trouvez les bonnes offres et contactez directement les producteurs.</p>
+                <ol class="steps">
+                    <li><div><b>Recherchez et filtrez</b><p>Par produit, catégorie, région ou budget maximum.</p></div></li>
+                    <li><div><b>Comparez avec l'estimation IA</b><p>Évaluez chaque offre au regard des prix estimés de gros et de détail.</p></div></li>
+                    <li><div><b>Contactez le producteur</b><p>Appel direct ou message depuis la fiche produit, et suivi dans votre espace acheteur.</p></div></li>
+                </ol>
+                <a href="{{ url_for('inscription', role='acheteur') }}" class="btn btn-xl btn-outline-primary">Créer un compte acheteur</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================================
+     6. APPEL À L'ACTION FINAL
+     ======================================================== -->
+<section class="home-cta">
+    <div class="wrap">
+        <div class="cta-banner reveal">
+            <img src="{{ url_for('static', filename='img/home/rice-field.jpg') }}" alt="" loading="lazy" onerror="this.style.display='none'">
+            <div>
+                <span class="eyebrow eyebrow-light">Commencez maintenant</span>
+                <h2>Connaître le prix, c'est mieux négocier.</h2>
+                <p>Lancez une estimation gratuite en moins d'une minute, ou parcourez les récoltes disponibles près de chez vous.</p>
+            </div>
+            <div class="actions">
+                <a href="{{ url_for('estimation') }}" class="btn btn-xl btn-accent">Estimer les prix</a>
+                <a href="{{ url_for('marketplace') }}" class="btn btn-xl btn-glass">Explorer les produits</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* Les exemples affichés sont recalculés en direct par les modèles via /api/predict
+   (valeurs statiques conservées en repli si l'API ne répond pas). */
+(function () {
+    function refresh(el) {
+        if (!el) return;
+        var d = el.dataset;
+        fetch("{{ url_for('api_predict') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+                produit: d.produit, region: d.region, marche: d.marche,
+                periode_agricole: d.periode, annee: parseInt(d.annee, 10), mois: parseInt(d.mois, 10)
+            })
+        })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+            if (!data || !data.succes) return;
+            var r = data.resultats;
+            var set = function (f, v) { el.querySelectorAll('[data-field="' + f + '"]').forEach(function (n) { n.textContent = v; }); };
+            set("gros", r.prix_gros_format);
+            set("detail", r.prix_detail_format);
+            set("ecart", (r.ecart_prix >= 0 ? "+" : "") + r.ecart_format);
+            var max = Math.max(r.prix_gros, r.prix_detail) || 1;
+            var g = el.querySelector('[data-bar="gros"]'), dt = el.querySelector('[data-bar="detail"]');
+            if (g) g.style.setProperty("--w", Math.round(r.prix_gros / max * 100) + "%");
+            if (dt) dt.style.setProperty("--w", Math.round(r.prix_detail / max * 100) + "%");
+        })
+        .catch(function () {});
+    }
+    refresh(document.getElementById("hero-estimate"));
+    refresh(document.getElementById("ai-estimate"));
+})();
+</script>
+{% endblock %}

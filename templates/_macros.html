@@ -1,0 +1,150 @@
+{# ============================================================
+   AGRIPRIX - MACROS D'AFFICHAGE (frontend)
+   ============================================================ #}
+
+{% macro product_image(p) -%}
+{%- if p.image and p.image != 'default_product.svg' -%}
+{{ url_for('static', filename='uploads/produits/' + p.image) }}
+{%- else -%}
+{%- set n = (p.nom or '')|lower -%}
+{%- set c = p.categorie or '' -%}
+{%- if 'oignon' in n -%}{%- set f = 'oignon.jpg' -%}
+{%- elif 'tomate' in n -%}{%- set f = 'tomate.jpg' -%}
+{%- elif 'riz' in n -%}{%- set f = 'riz.jpg' -%}
+{%- elif 'patate' in n or 'manioc' in n or 'pomme de terre' in n -%}{%- set f = 'patate-douce.jpg' -%}
+{%- elif 'arachide' in n -%}{%- set f = 'arachide.jpg' -%}
+{%- elif 'mil' in n or 'sorgho' in n or 'maïs' in n or 'mais' in n -%}{%- set f = 'mil.jpg' -%}
+{%- elif 'niébé' in n or 'niebe' in n or 'haricot' in n -%}{%- set f = 'niebe.jpg' -%}
+{%- elif 'pastèque' in n or 'pasteque' in n or 'melon' in n -%}{%- set f = 'pasteque.jpg' -%}
+{%- elif 'piment' in n or 'poivron' in n -%}{%- set f = 'piment.jpg' -%}
+{%- elif c == 'Céréales' -%}{%- set f = 'mil.jpg' -%}
+{%- elif c == 'Légumineuses' -%}{%- set f = 'niebe.jpg' -%}
+{%- elif c == 'Fruits' -%}{%- set f = 'pasteque.jpg' -%}
+{%- elif c == 'Tubercules' -%}{%- set f = 'patate-douce.jpg' -%}
+{%- elif c == 'Oléagineux' -%}{%- set f = 'arachide.jpg' -%}
+{%- else -%}{%- set f = 'legumes.jpg' -%}
+{%- endif -%}
+{{ url_for('static', filename='img/produits/' + f) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro fcfa(v) -%}{{ "{:,.0f}".format(v).replace(',', ' ') }}{%- endmacro %}
+
+{% macro badge_statut_annonce(statut) -%}
+{%- if statut == 'PUBLIEE' -%}
+    <span class="status-badge status-publiee">Publiée</span>
+{%- elif statut == 'EN_ATTENTE' -%}
+    <span class="status-badge status-en-attente">En attente</span>
+{%- elif statut == 'REFUSEE' -%}
+    <span class="status-badge status-refusee">Refusée</span>
+{%- elif statut == 'SUSPENDUE' -%}
+    <span class="status-badge status-suspendue">En pause / Suspendue</span>
+{%- elif statut == 'VENDUE' -%}
+    <span class="status-badge status-vendue">Vendue</span>
+{%- elif statut == 'EXPIREE' -%}
+    <span class="status-badge status-expiree">Expirée</span>
+{%- else -%}
+    <span class="status-badge">{{ statut }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro badge_statut_message(statut) -%}
+{%- if statut == 'NON_LU' -%}
+    <span class="status-badge status-non-lu">Non lu</span>
+{%- elif statut == 'LU' -%}
+    <span class="status-badge status-lu">Lu</span>
+{%- elif statut == 'REPONDU' -%}
+    <span class="status-badge status-repondu">Répondu</span>
+{%- elif statut == 'ARCHIVE' -%}
+    <span class="status-badge status-archive">Archivé</span>
+{%- else -%}
+    <span class="status-badge">{{ statut }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro badge_statut_certification(statut) -%}
+{%- if statut == 'CERTIFIE' -%}
+    <span class="status-badge status-certifie">✓ Vendeur certifié AgriPrix</span>
+{%- elif statut == 'EN_EXAMEN' -%}
+    <span class="status-badge status-en-examen">En examen</span>
+{%- elif statut == 'ELIGIBLE' -%}
+    <span class="status-badge status-eligible">Éligible à l'examen</span>
+{%- elif statut == 'REFUSE' -%}
+    <span class="status-badge status-refusee">Certification refusée</span>
+{%- elif statut == 'SUSPENDU' -%}
+    <span class="status-badge status-suspendue">Certification suspendue</span>
+{%- else -%}
+    <span class="status-badge status-non-certifie">Non certifié</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro badge_certifie_public(statut) -%}
+{%- if statut == 'CERTIFIE' -%}
+    <span class="cert-badge-public" title="Ce vendeur a fait l'objet d'un examen administratif fondé sur sa réputation et les retours des utilisateurs d'AgriPrix.">
+        ✓ Vendeur certifié AgriPrix
+    </span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro afficher_etoiles(note) -%}
+{%- set n = (note or 0)|round(0, 'common')|int -%}
+<span class="stars-display" aria-label="{{ note }} sur 5">
+    {%- for i in range(1, 6) -%}
+        <span class="star {% if i <= n %}filled{% endif %}">★</span>
+    {%- endfor -%}
+</span>
+{%- endmacro %}
+
+{# Carte produit complète (petites annonces agricoles) #}
+{% macro product_card(p, show_fav=false, is_fav=false) %}
+<article class="pcard reveal">
+    <a href="{{ url_for('produit_detail', produit_id=p.id) }}" class="pcard-media" aria-label="Voir {{ p.nom }}">
+        <img src="{{ product_image(p) }}" alt="{{ p.nom }}" loading="lazy"
+             onerror="this.onerror=null;this.src='{{ url_for('static', filename='uploads/produits/default_product.svg') }}'">
+        <span class="pcard-cat">{{ p.categorie }}</span>
+    </a>
+    {% if show_fav %}
+        <button type="button" class="btn-favorite-heart {% if is_fav %}active{% endif %}" data-produit-id="{{ p.id }}" title="Ajouter aux favoris" aria-label="Favori">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+        </button>
+    {% endif %}
+    <div class="pcard-body">
+        <div class="pcard-meta-row">
+            <div class="pcard-loc">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                {{ p.region }}{% if p.commune %} · {{ p.commune }}{% elif p.departement %} · {{ p.departement }}{% endif %}
+            </div>
+            {% if p.date_publication %}
+                <span class="pcard-date">{{ p.date_publication[:10] }}</span>
+            {% endif %}
+        </div>
+        <h3 class="pcard-title"><a href="{{ url_for('produit_detail', produit_id=p.id) }}">{{ p.nom }}</a></h3>
+        <div class="pcard-price">
+            <span class="pcard-amount">{{ fcfa(p.prix) }}</span>
+            <span class="pcard-unit">FCFA / {{ p.unite }}</span>
+        </div>
+        <div class="pcard-stock">
+            <span class="pcard-dot"></span>
+            Disponible · {{ fcfa(p.quantite) }} {{ p.unite }}
+        </div>
+        <div class="pcard-foot">
+            <div class="pcard-seller">
+                <span class="pcard-avatar">{{ (p.vendeur_prenom or '?')[0] }}{{ (p.vendeur_nom or '?')[0] }}</span>
+                <span>
+                    {{ p.vendeur_commercial if p.vendeur_commercial else (p.vendeur_prenom ~ ' ' ~ p.vendeur_nom) }}
+                    {% if p.vendeur_statut_certification == 'CERTIFIE' %}
+                        <span class="verified-inline" title="Vendeur certifié AgriPrix">✓</span>
+                    {% endif %}
+                    {% if p.vendeur_nb_avis and p.vendeur_nb_avis > 0 %}
+                        <span class="pcard-rating">★ {{ p.vendeur_note_moyenne }} ({{ p.vendeur_nb_avis }})</span>
+                    {% endif %}
+                </span>
+            </div>
+            <a href="{{ url_for('produit_detail', produit_id=p.id) }}" class="pcard-link">
+                Voir l'annonce
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+        </div>
+    </div>
+</article>
+{% endmacro %}

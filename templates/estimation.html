@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}AgriPrix — Estimation des Prix Agricoles par Machine Learning{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <div class="app-card estimation-card">
+
+        <!-- Message d'alerte en cas d'erreur -->
+        <div id="error-banner" class="alert-box alert-error {% if not erreur %}hidden{% endif %}">
+            <div class="alert-icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+            <div class="alert-content">
+                <span id="error-message">{{ erreur if erreur else '' }}</span>
+            </div>
+        </div>
+
+        <!-- Titre de la section formulaire -->
+        <div class="section-header">
+            <div class="header-badge-public">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Outil public gratuit — Accessible sans inscription
+            </div>
+            <h1 class="section-title">Estimation intelligente des prix agricoles</h1>
+            <p class="section-description">
+                Sélectionnez les paramètres du marché pour obtenir l'estimation instantanée par <strong>Machine Learning</strong> du <strong>prix de gros</strong> et du <strong>prix de détail</strong> au Sénégal.
+            </p>
+        </div>
+
+        <!-- Formulaire de saisie des 6 variables ML -->
+        <form id="prediction-form" method="POST" action="{{ url_for('estimation') }}" class="prediction-form">
+            <div class="form-grid">
+                
+                <!-- 1. Produit Agricole -->
+                <div class="form-group">
+                    <label for="produit" class="form-label">
+                        <span class="label-number">1</span>
+                        Produit agricole
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="produit" name="produit" required class="form-select">
+                            <option value="" disabled {% if not selection.produit %}selected{% endif %}>Sélectionnez un produit...</option>
+                            {% for prod in produits %}
+                            <option value="{{ prod }}" {% if selection.produit == prod %}selected{% endif %}>{{ prod }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 2. Région -->
+                <div class="form-group">
+                    <label for="region" class="form-label">
+                        <span class="label-number">2</span>
+                        Région
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="region" name="region" required class="form-select">
+                            <option value="" disabled {% if not selection.region %}selected{% endif %}>Sélectionnez une région...</option>
+                            {% for reg in regions %}
+                            <option value="{{ reg }}" {% if selection.region == reg %}selected{% endif %}>{{ reg }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3. Marché (dynamique selon la région) -->
+                <div class="form-group">
+                    <label for="marche" class="form-label">
+                        <span class="label-number">3</span>
+                        Marché
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="marche" name="marche" required class="form-select">
+                            <option value="" disabled {% if not selection.marche %}selected{% endif %}>Sélectionnez d'abord une région...</option>
+                            {% if selection.region and selection.region in marches_par_region %}
+                                {% for m in marches_par_region[selection.region] %}
+                                <option value="{{ m }}" {% if selection.marche == m %}selected{% endif %}>{{ m }}</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 4. Période Agricole -->
+                <div class="form-group">
+                    <label for="periode_agricole" class="form-label">
+                        <span class="label-number">4</span>
+                        Période agricole
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="periode_agricole" name="periode_agricole" required class="form-select">
+                            <option value="" disabled {% if not selection.periode_agricole %}selected{% endif %}>Sélectionnez la période...</option>
+                            {% for per in periodes_agricoles %}
+                            <option value="{{ per }}" {% if selection.periode_agricole == per %}selected{% endif %}>{{ per }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 5. Mois -->
+                <div class="form-group">
+                    <label for="mois" class="form-label">
+                        <span class="label-number">5</span>
+                        Mois
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="mois" name="mois" required class="form-select">
+                            {% for m in mois_liste %}
+                            <option value="{{ m.valeur }}" {% if selection.mois == m.valeur %}selected{% endif %}>{{ m.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 6. Année -->
+                <div class="form-group">
+                    <label for="annee" class="form-label">
+                        <span class="label-number">6</span>
+                        Année
+                    </label>
+                    <div class="select-wrapper">
+                        <select id="annee" name="annee" required class="form-select">
+                            {% for yr in annees_liste %}
+                            <option value="{{ yr }}" {% if selection.annee == yr %}selected{% endif %}>{{ yr }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Bouton de soumission -->
+            <div class="form-actions">
+                <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+                    <span class="btn-text">Calculer les prix</span>
+                    <span class="btn-icon">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M5 12h14"></path>
+                            <path d="M12 5l7 7-7 7"></path>
+                        </svg>
+                    </span>
+                    <span class="btn-spinner hidden"></span>
+                </button>
+            </div>
+        </form>
+
+        <!-- Zone des résultats -->
+        <div id="results-container" class="results-container {% if not resultats %}hidden{% endif %}">
+            <div class="results-header">
+                <h2 class="results-title">Résultats de l'estimation</h2>
+                <div class="summary-pills">
+                    <span class="pill" id="res-pill-produit">{{ resultats.parametres.produit if resultats else '' }}</span>
+                    <span class="pill" id="res-pill-region">{{ resultats.parametres.region if resultats else '' }}</span>
+                    <span class="pill" id="res-pill-marche">{{ resultats.parametres.marche if resultats else '' }}</span>
+                    <span class="pill" id="res-pill-date">{{ resultats.mois_nom if resultats else '' }} {{ resultats.parametres.annee if resultats else '' }}</span>
+                </div>
+            </div>
+
+            <div class="prices-grid">
+                <!-- Carte Prix de Gros -->
+                <div class="price-card card-gros">
+                    <div class="price-header">
+                        <div class="price-badge">Marché de gros</div>
+                        <div class="price-icon">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="price-label">Prix de gros estimé</div>
+                    <div class="price-value-wrapper">
+                        <span class="price-value" id="val-prix-gros">{{ resultats.prix_gros_format if resultats else '0' }}</span>
+                        <span class="price-unit">FCFA / kg</span>
+                    </div>
+                    <p class="price-hint">Estimation pour les achats par lots et volumes grossistes.</p>
+                </div>
+
+                <!-- Carte Prix de Détail -->
+                <div class="price-card card-detail">
+                    <div class="price-header">
+                        <div class="price-badge">Marché de détail</div>
+                        <div class="price-icon">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="9" cy="21" r="1"></circle>
+                                <circle cx="20" cy="21" r="1"></circle>
+                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="price-label">Prix de détail estimé</div>
+                    <div class="price-value-wrapper">
+                        <span class="price-value" id="val-prix-detail">{{ resultats.prix_detail_format if resultats else '0' }}</span>
+                        <span class="price-unit">FCFA / kg</span>
+                    </div>
+                    <p class="price-hint">Estimation pour les ventes unitaires aux consommateurs.</p>
+                </div>
+            </div>
+
+            <!-- Avertissement légal et pédagogique -->
+            <div class="disclaimer-banner">
+                <div class="disclaimer-icon">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+                <div class="disclaimer-text">
+                    <strong>Avertissement important :</strong> Ces estimations reposent sur des modèles de Machine Learning (Random Forest) entraînés sur des données simulées et historiques à but d'aide à la décision. Elles ne constituent pas des cotations officielles ni une garantie des prix observés sur les marchés physiques.
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    window.AGRIPRIX_CONFIG = {
+        marchesParRegion: {{ marches_par_region_json | safe }},
+        selectionActuelle: {
+            region: "{{ selection.region }}",
+            marche: "{{ selection.marche }}"
+        }
+    };
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

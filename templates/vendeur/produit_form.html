@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if action == 'ajouter' %}Publier une annonce — Espace Vendeur{% else %}Modifier l'annonce — Espace Vendeur{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="breadcrumb-nav mb-3">
+        <a href="{{ url_for('vendeur_produits') }}">&larr; Retour à mes annonces</a>
+    </div>
+
+    <div class="app-card form-card-wrapper">
+        <div class="section-header">
+            <h1 class="section-title">
+                {% if action == 'ajouter' %}
+                    Publier une nouvelle annonce agricole
+                {% else %}
+                    Modifier votre annonce agricole
+                {% endif %}
+            </h1>
+            <p class="section-description">
+                Renseignez précisément votre produit. {% if action == 'ajouter' %}Votre annonce sera examinée rapidement par l'administration avant publication.{% endif %}
+            </p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="product-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <!-- Nom du produit -->
+                <div class="form-group">
+                    <label for="nom" class="form-label">Nom du produit agricole *</label>
+                    <input type="text" id="nom" name="nom" value="{{ produit.nom if produit else '' }}" required class="form-input" placeholder="Ex: Oignons violets de Galmi, Riz de la Vallée...">
+                </div>
+
+                <!-- Catégorie -->
+                <div class="form-group">
+                    <label for="categorie" class="form-label">Catégorie *</label>
+                    <select id="categorie" name="categorie" required class="form-select">
+                        <option value="" disabled {% if not produit or not produit.categorie %}selected{% endif %}>Sélectionnez une catégorie...</option>
+                        {% for cat in categories_produits %}
+                            <option value="{{ cat }}" {% if produit and produit.categorie == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Prix demandé -->
+                <div class="form-group">
+                    <label for="prix" class="form-label">Prix demandé (en FCFA par unité) *</label>
+                    <div class="input-icon-wrap">
+                        <input type="number" step="any" min="1" id="prix" name="prix" value="{{ produit.prix if produit else '' }}" required class="form-input" placeholder="Ex: 450">
+                        <span class="input-suffix">FCFA</span>
+                    </div>
+                    <span class="form-help">Vous fixez librement votre prix. L'estimation IA reste purement indicative.</span>
+                </div>
+
+                <!-- Quantité disponible -->
+                <div class="form-group">
+                    <label for="quantite" class="form-label">Quantité disponible *</label>
+                    <input type="number" step="any" min="0.1" id="quantite" name="quantite" value="{{ produit.quantite if produit else '' }}" required class="form-input" placeholder="Ex: 500">
+                </div>
+
+                <!-- Unité de vente -->
+                <div class="form-group">
+                    <label for="unite" class="form-label">Unité de vente *</label>
+                    {% set unite_courante = produit.unite if produit and produit.unite else '' %}
+                    {% set est_autre = unite_courante and unite_courante not in unites_mesure %}
+                    <select id="unite" name="unite" required class="form-select" onchange="toggleAutreUnite(this.value)">
+                        <option value="" disabled {% if not unite_courante %}selected{% endif %}>Sélectionnez une unité...</option>
+                        {% for u in unites_mesure %}
+                            <option value="{{ u }}" {% if unite_courante == u or (u == 'Autre' and est_autre) %}selected{% endif %}>{{ u }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Autre unité (si sélectionnée) -->
+                <div class="form-group {% if not est_autre and unite_courante != 'Autre' %}hidden{% endif %}" id="unite-autre-group">
+                    <label for="unite_autre" class="form-label">Précisez l'unité *</label>
+                    <input type="text" id="unite_autre" name="unite_autre" value="{{ produit.unite_autre if produit and produit.unite_autre else (unite_courante if est_autre else '') }}" class="form-input" placeholder="Ex: Caisse de 20 kg, Filet de 10 kg...">
+                </div>
+
+                <!-- Région -->
+                <div class="form-group">
+                    <label for="region" class="form-label">Région *</label>
+                    <select id="region" name="region" required class="form-select">
+                        <option value="" disabled {% if not produit or not produit.region %}selected{% endif %}>Sélectionnez la région...</option>
+                        {% for reg in regions_senegal %}
+                            <option value="{{ reg }}" {% if produit and produit.region == reg %}selected{% endif %}>{{ reg }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Département -->
+                <div class="form-group">
+                    <label for="departement" class="form-label">Département *</label>
+                    <input type="text" id="departement" name="departement" value="{{ produit.departement if produit else '' }}" required class="form-input" placeholder="Ex: Tivaouane, Dagana, Mbour...">
+                </div>
+
+                <!-- Commune -->
+                <div class="form-group">
+                    <label for="commune" class="form-label">Commune *</label>
+                    <input type="text" id="commune" name="commune" value="{{ produit.commune if produit else '' }}" required class="form-input" placeholder="Ex: Notto Gouye Diama, Ross Béthio...">
+                </div>
+
+                <!-- Lieu de disponibilité / Marché -->
+                <div class="form-group">
+                    <label for="lieu_disponibilite" class="form-label">Lieu de disponibilité ou marché *</label>
+                    <input type="text" id="lieu_disponibilite" name="lieu_disponibilite" value="{{ produit.lieu_disponibilite if produit else '' }}" required class="form-input" placeholder="Ex: Bord champ, Marché central de Thiès...">
+                </div>
+
+                <!-- Téléphone de contact -->
+                <div class="form-group">
+                    <label for="telephone_contact" class="form-label">Numéro de contact (respecte vos réglages de confidentialité)</label>
+                    <input type="tel" id="telephone_contact" name="telephone_contact" value="{{ produit.telephone_contact if produit and produit.telephone_contact else current_user.telephone }}" class="form-input">
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group mt-3">
+                <label for="description" class="form-label">Description détaillée du produit *</label>
+                <textarea id="description" name="description" rows="4" required class="form-textarea" placeholder="Décrivez la variété, la qualité, la date de récolte, les conditions d'enlèvement...">{{ produit.description if produit and produit.description else '' }}</textarea>
+            </div>
+
+            <!-- Photos multiples -->
+            <div class="form-group mt-3">
+                <label for="images" class="form-label">Photo(s) du produit (JPG, PNG, WEBP — max 8 Mo)</label>
+                {% if produit and produit.image and produit.image != 'default_product.svg' %}
+                    <div class="current-image-preview mb-2">
+                        <img src="{{ url_for('static', filename='uploads/produits/' + produit.image) }}" alt="Aperçu" class="preview-thumb" style="max-height:90px;border-radius:8px;">
+                    </div>
+                {% endif %}
+                <input type="file" id="images" name="images" accept="image/png, image/jpeg, image/webp" multiple class="form-file-input">
+                <span class="form-help">Vous pouvez sélectionner une ou plusieurs photos réelles de votre récolte.</span>
+            </div>
+
+            <div class="form-actions mt-4" style="gap:.75rem;">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    {% if action == 'ajouter' %}Soumettre mon annonce{% else %}Enregistrer les modifications{% endif %}
+                </button>
+                <a href="{{ url_for('vendeur_produits') }}" class="btn btn-ghost">Annuler</a>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function toggleAutreUnite(val) {
+        const grp = document.getElementById('unite-autre-group');
+        const input = document.getElementById('unite_autre');
+        if (val === 'Autre') {
+            grp.classList.remove('hidden');
+            input.required = true;
+        } else {
+            grp.classList.add('hidden');
+            input.required = false;
+        }
+    }
+</script>
+{% endblock %}

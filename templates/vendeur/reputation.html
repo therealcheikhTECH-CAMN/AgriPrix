@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_certification, afficher_etoiles %}
+
+{% block title %}Ma réputation — Espace Vendeur AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('vendeur_dashboard') }}">&larr; Tableau de bord vendeur</a>
+            </div>
+            <h1 class="page-title">Ma réputation &amp; Certification AgriPrix</h1>
+            <p class="page-subtitle">Suivez les évaluations des acheteurs et votre progression vers le badge Vendeur certifié AgriPrix.</p>
+        </div>
+        <div class="header-action-btns">
+            {{ badge_statut_certification(statut_certification) }}
+            <a href="{{ url_for('profil_vendeur_public', vendeur_id=current_user.id) }}" class="btn btn-sm btn-outline-primary">Voir mon profil public</a>
+        </div>
+    </div>
+
+    <!-- Bannière félicitations si ELIGIBLE -->
+    {% if reputation.est_eligible and statut_certification in ['ELIGIBLE', 'REFUSE'] %}
+        <div class="eligibility-banner mb-4">
+            <div class="eligibility-banner-body">
+                <h3>Félicitations ! Votre réputation vous permet désormais de demander l'examen de votre profil pour la certification AgriPrix.</h3>
+                <p>L'attribution du badge « Vendeur certifié AgriPrix » est réalisée après vérification humaine de votre dossier par un administrateur.</p>
+            </div>
+            <form method="POST" action="{{ url_for('vendeur_demander_certification') }}" class="mt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                <div class="form-group mb-2">
+                    <label for="message_vendeur" class="form-label-sm">Message d'accompagnement pour l'administration (facultatif)</label>
+                    <textarea id="message_vendeur" name="message_vendeur" rows="2" class="form-textarea" placeholder="Présentez brièvement votre activité et vos engagements qualité..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Soumettre mon dossier à l'administrateur</button>
+            </form>
+        </div>
+    {% elif statut_certification == 'CERTIFIE' %}
+        <div class="alert alert-success mb-4">
+            <div class="alert-content">
+                <span>
+                    <strong>Votre profil est certifié AgriPrix !</strong>
+                    {% if date_certification %} Certifié le {{ date_certification[:10] }}.{% endif %}
+                    Le badge « Vendeur certifié AgriPrix » est visible sur votre profil public et vos annonces.
+                </span>
+            </div>
+        </div>
+    {% elif statut_certification == 'EN_EXAMEN' %}
+        <div class="alert alert-info mb-4">
+            <div class="alert-content">
+                <span>Votre dossier de certification est actuellement <strong>en cours d'examen</strong> par l'administration AgriPrix.</span>
+            </div>
+        </div>
+    {% elif statut_certification in ['REFUSE', 'SUSPENDU'] and motif_certification %}
+        <div class="alert alert-danger mb-4">
+            <div class="alert-content">
+                <span><strong>Motif communiqué par l'administration :</strong> {{ motif_certification }}</span>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Statistiques principales -->
+    <div class="stats-grid-4">
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">★</div>
+            <div class="stat-body">
+                <span class="stat-label">Note moyenne</span>
+                <span class="stat-value">{{ "%.2f"|format(reputation.note_moyenne) if reputation.nb_avis > 0 else "—" }} <small class="text-muted text-sm">/ 5</small></span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon icon-green">✓</div>
+            <div class="stat-body">
+                <span class="stat-label">Avis positifs (4-5 ★)</span>
+                <span class="stat-value">{{ "%.0f"|format(reputation.pct_positifs) }} %</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">#</div>
+            <div class="stat-body">
+                <span class="stat-label">Total avis reçus</span>
+                <span class="stat-value">{{ reputation.nb_avis }}</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon icon-emerald">👥</div>
+            <div class="stat-body">
+                <span class="stat-label">Acheteurs distincts</span>
+                <span class="stat-value">{{ reputation.nb_acheteurs_distincts }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-columns">
+        <!-- Colonne gauche : Répartition des étoiles & Critères -->
+        <div class="dash-col">
+            <div class="card-table-wrap" style="padding:1.5rem;">
+                <h3 style="font-size:1.1rem;color:var(--color-primary-dark);margin-bottom:1rem;">Répartition des étoiles</h3>
+                <div class="star-bars-list">
+                    {% for s in [5, 4, 3, 2, 1] %}
+                        {% set cnt = reputation.repartition_etoiles[s] %}
+                        {% set pct = ((cnt / reputation.nb_avis) * 100)|round(0)|int if reputation.nb_avis > 0 else 0 %}
+                        <div class="star-bar-row">
+                            <span class="star-bar-label">{{ s }} ★</span>
+                            <div class="star-bar-track"><div class="star-bar-fill" style="width:{{ pct }}%"></div></div>
+                            <span class="star-bar-count">{{ cnt }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% if reputation.nb_avis > 0 %}
+                    <div class="criteria-averages mt-4">
+                        <h4 style="font-size:.95rem;color:var(--color-primary-dark);margin-bottom:.75rem;">Détail par critère</h4>
+                        <ul class="conv-meta-list">
+                            <li><span>Respect des engagements</span><strong>{{ "%.1f"|format(reputation.moyennes_criteres.engagements) }} / 5</strong></li>
+                            <li><span>Qualité des produits</span><strong>{{ "%.1f"|format(reputation.moyennes_criteres.qualite) }} / 5</strong></li>
+                            <li><span>Disponibilité du vendeur</span><strong>{{ "%.1f"|format(reputation.moyennes_criteres.disponibilite) }} / 5</strong></li>
+                            <li><span>Communication</span><strong>{{ "%.1f"|format(reputation.moyennes_criteres.communication) }} / 5</strong></li>
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Colonne droite : Critères d'éligibilité à la certification -->
+        <div class="dash-col">
+            <div class="card-table-wrap" style="padding:1.5rem;">
+                <h3 style="font-size:1.1rem;color:var(--color-primary-dark);margin-bottom:.4rem;">Critères d'éligibilité à l'examen</h3>
+                <p class="text-muted text-sm mb-3">
+                    Un vendeur non certifié peut continuer à publier librement. L'atteinte de ces critères ouvre droit à l'examen administratif.
+                </p>
+                <ul class="criteria-checklist">
+                    {% for cr in reputation.criteres_eligibilite %}
+                        <li class="criteria-item {% if cr.atteint %}met{% else %}pending{% endif %}">
+                            <span class="criteria-icon">{{ '✓' if cr.atteint else '○' }}</span>
+                            <div class="criteria-body">
+                                <strong>{{ cr.label }}</strong>
+                                <span class="d-block text-xs text-muted">Situation actuelle : {{ cr.actuel }}</span>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commentaires des acheteurs -->
+    <div class="card-table-wrap mt-4" style="padding:1.5rem;">
+        <h3 style="font-size:1.15rem;color:var(--color-primary-dark);margin-bottom:1rem;">Avis et commentaires reçus ({{ avis|length }})</h3>
+        {% if avis %}
+            <div class="reviews-list">
+                {% for a in avis %}
+                    <div class="review-card">
+                        <div class="review-card-head">
+                            <div>
+                                <strong>{{ a.acheteur_prenom }} {{ a.acheteur_nom }}</strong>
+                                <span class="text-muted text-xs"> · sur « {{ a.produit_nom }} » · {{ a.date_publication[:10] }}</span>
+                            </div>
+                            <div class="review-badges">
+                                {{ afficher_etoiles(a.note_globale) }}
+                                <span class="exp-badge {% if a.type_experience == 'TRANSACTION_DECLAREE' %}exp-tx{% else %}exp-ech{% endif %}">
+                                    {{ 'Transaction déclarée réalisée' if a.type_experience == 'TRANSACTION_DECLAREE' else 'Basé sur un échange' }}
+                                </span>
+                            </div>
+                        </div>
+                        {% if a.commentaire %}
+                            <p class="review-comment">{{ a.commentaire }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-mini">
+                <p>Vous n'avez pas encore reçu d'évaluation. Vos premiers avis apparaîtront ici après vos échanges avec les acheteurs.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

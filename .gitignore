@@ -1,0 +1,37 @@
+# Environnements virtuels Python
+.venv/
+venv/
+env/
+ENV/
+
+# Caches et fichiers compilés Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets et variables d'environnement
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+
+# Fichiers temporaires, logs et sauvegardes
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Systèmes d'exploitation et IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Uploads temporaires de tests (on conserve l'image par défaut)
+static/uploads/produits/prod_*

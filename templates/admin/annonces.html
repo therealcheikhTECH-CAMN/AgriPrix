@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_annonce, product_image %}
+
+{% block title %}Gestion des Annonces — Administration AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('admin_dashboard') }}">&larr; Tableau de bord admin</a>
+            </div>
+            <h1 class="page-title">Validation &amp; Modération des annonces</h1>
+            <p class="page-subtitle">Validez les nouvelles annonces, refusez avec motif ou suspendez les contenus non conformes.</p>
+        </div>
+        <div class="filter-pills-bar">
+            <a href="{{ url_for('admin_annonces') }}" class="pill-btn {% if not statut_filtre %}active{% endif %}">Toutes</a>
+            <a href="{{ url_for('admin_annonces', statut='EN_ATTENTE') }}" class="pill-btn {% if statut_filtre == 'EN_ATTENTE' %}active{% endif %}">En attente</a>
+            <a href="{{ url_for('admin_annonces', statut='PUBLIEE') }}" class="pill-btn {% if statut_filtre == 'PUBLIEE' %}active{% endif %}">Publiées</a>
+            <a href="{{ url_for('admin_annonces', statut='REFUSEE') }}" class="pill-btn {% if statut_filtre == 'REFUSEE' %}active{% endif %}">Refusées</a>
+            <a href="{{ url_for('admin_annonces', statut='SUSPENDUE') }}" class="pill-btn {% if statut_filtre == 'SUSPENDUE' %}active{% endif %}">Suspendues</a>
+            <a href="{{ url_for('admin_annonces', statut='VENDUE') }}" class="pill-btn {% if statut_filtre == 'VENDUE' %}active{% endif %}">Vendues</a>
+        </div>
+    </div>
+
+    <div class="card-table-wrap">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Produit</th>
+                        <th>Vendeur</th>
+                        <th>Prix &amp; Stock</th>
+                        <th>Région</th>
+                        <th>Statut</th>
+                        <th class="text-right">Modération</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in annonces %}
+                        <tr>
+                            <td>#{{ a.id }}</td>
+                            <td>
+                                <div class="table-product-item">
+                                    <img src="{{ product_image(a) }}" alt="" class="table-thumb">
+                                    <div>
+                                        <strong>{{ a.nom }}</strong>
+                                        <span class="d-block text-muted text-sm">{{ a.categorie }}</span>
+                                        {% if a.motif_refus %}
+                                            <span class="d-block text-xs" style="color:var(--color-danger);">Motif : {{ a.motif_refus }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <strong>{{ a.vendeur_prenom }} {{ a.vendeur_nom }}</strong>
+                                <span class="d-block text-muted text-xs">{{ a.vendeur_tel }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ "{:,.0f}".format(a.prix).replace(',', ' ') }} F</strong> / {{ a.unite }}
+                                <span class="d-block text-muted text-xs">Stock : {{ "{:,.0f}".format(a.quantite).replace(',', ' ') }} {{ a.unite }}</span>
+                            </td>
+                            <td>{{ a.region }}</td>
+                            <td>{{ badge_statut_annonce(a.statut) }}</td>
+                            <td class="text-right">
+                                <div class="table-actions-group">
+                                    <a href="{{ url_for('produit_detail', produit_id=a.id) }}" class="btn btn-xs btn-ghost" target="_blank">Voir</a>
+
+                                    {% if a.statut in ['EN_ATTENTE', 'REFUSEE'] %}
+                                        <form method="POST" action="{{ url_for('admin_annonce_valider', produit_id=a.id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-xs btn-outline-success">Valider</button>
+                                        </form>
+                                    {% endif %}
+
+                                    {% if a.statut in ['EN_ATTENTE', 'PUBLIEE'] %}
+                                        <button type="button" class="btn btn-xs btn-outline-warning" onclick="document.getElementById('refus-{{ a.id }}').classList.toggle('hidden')">
+                                            Refuser
+                                        </button>
+                                    {% endif %}
+
+                                    {% if a.statut in ['PUBLIEE', 'SUSPENDUE'] %}
+                                        <form method="POST" action="{{ url_for('admin_annonce_toggle', produit_id=a.id) }}" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-xs {% if a.statut == 'PUBLIEE' %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                                                {{ 'Suspendre' if a.statut == 'PUBLIEE' else 'Réactiver' }}
+                                            </button>
+                                        </form>
+                                    {% endif %}
+
+                                    <form method="POST" action="{{ url_for('admin_annonce_supprimer', produit_id=a.id) }}" class="d-inline" onsubmit="return confirm('Confirmez-vous la suppression définitive de cette annonce ?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger">Supprimer</button>
+                                    </form>
+                                </div>
+
+                                <!-- Formulaire de refus avec motif -->
+                                <div id="refus-{{ a.id }}" class="refusal-inline-form hidden mt-2">
+                                    <form method="POST" action="{{ url_for('admin_annonce_refuser', produit_id=a.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="text" name="motif_refus" required placeholder="Motif du refus..." class="form-input" style="max-width:240px;padding:.35rem .6rem;font-size:.82rem;">
+                                        <button type="submit" class="btn btn-xs btn-outline-danger">Confirmer refus</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

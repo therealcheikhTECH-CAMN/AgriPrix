@@ -1,0 +1,2 @@
+# Suivi des modèles Machine Learning (> 100 Mo) avec Git LFS
+*.joblib filter=lfs diff=lfs merge=lfs -text

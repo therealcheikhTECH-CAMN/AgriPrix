@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Réinitialisation du mot de passe — AgriPrix Sénégal{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-icon-circle">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
+            <h1 class="auth-title">Récupération de compte</h1>
+            <p class="auth-subtitle">Procédure d'assistance sécurisée pour réinitialiser votre accès.</p>
+        </div>
+
+        <div class="info-alert-box">
+            <h4>Assistance aux utilisateurs AgriPrix</h4>
+            <p>
+                Pour garantir la sécurité des comptes des producteurs et des acheteurs locaux, la réinitialisation des accès s'effectue via vérification d'identité auprès de l'équipe de support.
+            </p>
+            <p class="mt-2">
+                Veuillez nous contacter avec votre numéro de téléphone d'inscription :
+            </p>
+            <ul class="support-list">
+                <li><strong>Téléphone :</strong> +221 77 000 00 00</li>
+                <li><strong>Email support :</strong> support@agriprix.sn</li>
+                <li><strong>Heures d'ouverture :</strong> Du lundi au samedi, 8h - 18h</li>
+            </ul>
+        </div>
+
+        <div class="auth-footer mt-4">
+            <a href="{{ url_for('connexion') }}" class="btn btn-outline-primary w-100">&larr; Retour à la page de connexion</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

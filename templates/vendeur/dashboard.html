@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_annonce, badge_statut_message, product_image %}
+
+{% block title %}Espace Vendeur — Tableau de Bord AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <span class="role-badge-lg role-vendeur">Espace Paysan / Vendeur</span>
+            {% if current_user.statut_certification == 'CERTIFIE' %}<span class="cert-badge-public" style="margin-left:.4rem;">✓ Vendeur certifié AgriPrix</span>{% endif %}
+            <h1 class="page-title">Bonjour, {{ current_user.prenom }} {{ current_user.nom }}</h1>
+            <p class="page-subtitle">Gérez vos annonces agricoles, votre stock et vos échanges acheteurs ({{ current_user.region }}, {{ current_user.departement }}).</p>
+        </div>
+        <div class="header-action-btns">
+            <a href="{{ url_for('vendeur_produit_ajouter') }}" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Publier un produit
+            </a>
+            <a href="{{ url_for('vendeur_produits') }}" class="btn btn-outline-primary">Mes annonces</a>
+            <a href="{{ url_for('vendeur_demandes') }}" class="btn btn-outline-primary">
+                Messages reçus {% if nb_non_lus > 0 %}({{ nb_non_lus }}){% endif %}
+            </a>
+            <a href="{{ url_for('vendeur_reputation') }}" class="btn btn-outline-primary">★ Ma réputation</a>
+            <a href="{{ url_for('vendeur_profil') }}" class="btn btn-ghost">Profil vendeur</a>
+        </div>
+    </div>
+
+    <!-- 6 Statistiques demandées -->
+    <div class="stats-grid-6">
+        <div class="stat-card">
+            <div class="stat-icon icon-green">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Annonces publiées</span>
+                <span class="stat-value">{{ nb_publiees }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">En attente</span>
+                <span class="stat-value">{{ nb_en_attente }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Suspendues / Pause</span>
+                <span class="stat-value">{{ nb_suspendues }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-teal">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Déclarées vendues</span>
+                <span class="stat-value">{{ nb_vendues }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-emerald">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Contacts reçus</span>
+                <span class="stat-value">{{ nb_contacts }}</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            </div>
+            <div class="stat-body">
+                <span class="stat-label">Messages non lus</span>
+                <span class="stat-value">{{ nb_non_lus }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-columns">
+        <!-- Dernières annonces -->
+        <div class="dash-col">
+            <div class="card-table-wrap">
+                <div class="card-table-header">
+                    <h3>Mes dernières annonces</h3>
+                    <a href="{{ url_for('vendeur_produits') }}" class="view-all-link">Gérer mes annonces &rarr;</a>
+                </div>
+
+                {% if derniers_produits %}
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Prix</th>
+                                    <th>Stock</th>
+                                    <th>Statut</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in derniers_produits %}
+                                    <tr>
+                                        <td>
+                                            <div class="table-product-item">
+                                                <img src="{{ product_image(p) }}" alt="" class="table-thumb" onerror="this.onerror=null;this.src='{{ url_for('static', filename='uploads/produits/default_product.svg') }}'">
+                                                <div>
+                                                    <strong>{{ p.nom }}</strong>
+                                                    <span class="d-block text-muted text-sm">{{ p.categorie }}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><strong>{{ "{:,.0f}".format(p.prix).replace(',', ' ') }}</strong> F / {{ p.unite }}</td>
+                                        <td>{{ "{:,.0f}".format(p.quantite).replace(',', ' ') }} {{ p.unite }}</td>
+                                        <td>{{ badge_statut_annonce(p.statut) }}</td>
+                                        <td>
+                                            <a href="{{ url_for('vendeur_produit_modifier', produit_id=p.id) }}" class="btn btn-xs btn-outline-primary">Modifier</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state-mini">
+                        <p>Vous n'avez pas encore publié d'annonce.</p>
+                        <a href="{{ url_for('vendeur_produit_ajouter') }}" class="btn btn-sm btn-primary mt-2">Publier mon premier produit</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Derniers messages reçus -->
+        <div class="dash-col">
+            <div class="card-table-wrap">
+                <div class="card-table-header">
+                    <h3>Derniers messages reçus</h3>
+                    <a href="{{ url_for('vendeur_demandes') }}" class="view-all-link">Tous les messages &rarr;</a>
+                </div>
+
+                {% if derniers_contacts %}
+                    <div class="contacts-list">
+                        {% for c in derniers_contacts %}
+                            <div class="contact-item">
+                                <div class="contact-item-header">
+                                    <strong>{{ c.nom_acheteur or (c.acheteur_prenom ~ ' ' ~ c.acheteur_nom) }}</strong>
+                                    {{ badge_statut_message(c.statut) }}
+                                </div>
+                                <span class="contact-product-tag">Annonce : {{ c.produit_nom }}</span>
+                                <p class="contact-message-body">"{{ c.message[:110] }}{% if c.message|length > 110 %}...{% endif %}"</p>
+                                <div class="contact-item-footer">
+                                    <a href="{{ url_for('conversation_detail', contact_id=c.id) }}" class="btn btn-xs btn-primary">
+                                        Ouvrir &amp; répondre
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state-mini">
+                        <p>Aucune demande reçue pour le moment.</p>
+                        <span class="text-muted text-sm">Les acheteurs intéressés par vos récoltes apparaîtront ici.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_message %}
+
+{% block title %}Mes Conversations — Espace Acheteur AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('acheteur_dashboard') }}">&larr; Tableau de bord</a>
+            </div>
+            <h1 class="page-title">Mes demandes &amp; conversations</h1>
+            <p class="page-subtitle">Suivez vos échanges directs avec les producteurs agricoles.</p>
+        </div>
+        <a href="{{ url_for('marketplace') }}" class="btn btn-outline-primary">Parcourir la Marketplace</a>
+    </div>
+
+    <div class="card-table-wrap">
+        {% if demandes %}
+            <div class="contacts-grid-full">
+                {% for d in demandes %}
+                    <div class="contact-card-box">
+                        <div class="contact-card-top">
+                            <div>
+                                <span class="buyer-name-title">{{ d.produit_nom }}</span>
+                                <span class="d-block text-muted text-sm">
+                                    Producteur : <strong>{{ d.vendeur_prenom }} {{ d.vendeur_nom }}</strong> · {{ d.date_creation[:10] }}
+                                </span>
+                            </div>
+                            {{ badge_statut_message(d.statut) }}
+                        </div>
+
+                        <div>
+                            <span class="product-price-tag">{{ "{:,.0f}".format(d.produit_prix).replace(',', ' ') }} FCFA / {{ d.produit_unite }}</span>
+                            {% if d.quantite_recherchee %}
+                                <span class="product-context-badge">Qté demandée : {{ "{:,.0f}".format(d.quantite_recherchee).replace(',', ' ') }} {{ d.unite_recherchee }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="contact-message-content">
+                            <p>"{{ d.message }}"</p>
+                        </div>
+
+                        <div class="contact-card-bottom">
+                            <span class="text-xs text-muted">{{ d.nb_reponses }} réponse{{ 's' if d.nb_reponses > 1 else '' }}</span>
+                            <a href="{{ url_for('conversation_detail', contact_id=d.id) }}" class="btn btn-sm btn-primary">
+                                Ouvrir la conversation
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <h3>Aucune conversation en cours</h3>
+                <p>Lorsque vous contactez un producteur depuis une annonce, la discussion est conservée ici.</p>
+                <a href="{{ url_for('marketplace') }}" class="btn btn-primary mt-2">Visiter la Marketplace</a>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

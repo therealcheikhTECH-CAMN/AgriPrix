@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_certification, afficher_etoiles %}
+
+{% block title %}Dossier Certification — {{ vendeur.prenom }} {{ vendeur.nom }} — Admin AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('admin_certifications') }}">&larr; Retour à la liste des certifications</a>
+            </div>
+            <h1 class="page-title">Dossier vendeur : {{ vendeur.prenom }} {{ vendeur.nom }}</h1>
+            <p class="page-subtitle">
+                {{ vendeur.nom_commercial if vendeur.nom_commercial else 'Producteur indépendant' }}
+                · {{ vendeur.region }} ({{ vendeur.departement }}) · {{ vendeur.email }}
+            </p>
+        </div>
+        <div class="header-action-btns">
+            {{ badge_statut_certification(vendeur.statut_certification) }}
+            <a href="{{ url_for('profil_vendeur_public', vendeur_id=vendeur.id) }}" class="btn btn-sm btn-outline-primary" target="_blank">Profil public</a>
+        </div>
+    </div>
+
+    <!-- Statistiques de réputation -->
+    <div class="stats-grid-4">
+        <div class="stat-card">
+            <div class="stat-icon icon-gold">★</div>
+            <div class="stat-body">
+                <span class="stat-label">Note moyenne</span>
+                <span class="stat-value">{{ "%.2f"|format(reputation.note_moyenne) if reputation.nb_avis > 0 else "—" }}</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon icon-green">✓</div>
+            <div class="stat-body">
+                <span class="stat-label">Avis positifs</span>
+                <span class="stat-value">{{ "%.1f"|format(reputation.pct_positifs) }} %</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon icon-blue">#</div>
+            <div class="stat-body">
+                <span class="stat-label">Avis (distincts)</span>
+                <span class="stat-value">{{ reputation.nb_avis }} <small class="text-muted text-sm">({{ reputation.nb_acheteurs_distincts }})</small></span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon icon-teal">!</div>
+            <div class="stat-body">
+                <span class="stat-label">Signalements ouverts</span>
+                <span class="stat-value">{{ reputation.nb_signalements_ouverts }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Décision administrative -->
+    <div class="card-table-wrap mb-4" style="padding:1.5rem;">
+        <h3 style="font-size:1.15rem;color:var(--color-primary-dark);margin-bottom:.75rem;">Décision administrative</h3>
+        <p class="text-muted text-sm mb-3">
+            Toute décision est enregistrée dans l'historique des certifications et dans le journal d'audit administrateur.
+            Un motif est obligatoire en cas de refus ou de suspension.
+        </p>
+
+        <form method="POST" action="{{ url_for('admin_certification_decision', vendeur_id=vendeur.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            <div class="form-group mb-3">
+                <label for="motif" class="form-label-sm">Motif / Observation administrative (obligatoire pour Refuser ou Suspendre)</label>
+                <input type="text" id="motif" name="motif" class="form-input" placeholder="Ex: Critères remplis et avis cohérents / Signalements à clarifier...">
+            </div>
+            <div class="table-actions-group" style="flex-wrap:wrap;gap:.6rem;">
+                {% if vendeur.statut_certification != 'EN_EXAMEN' and vendeur.statut_certification != 'CERTIFIE' %}
+                    <button type="submit" name="action" value="examiner" class="btn btn-sm btn-outline-primary">Passer en examen</button>
+                {% endif %}
+                {% if vendeur.statut_certification != 'CERTIFIE' and vendeur.statut_certification != 'SUSPENDU' %}
+                    <button type="submit" name="action" value="certifier" class="btn btn-sm btn-primary">✓ Certifier le vendeur</button>
+                {% endif %}
+                {% if vendeur.statut_certification != 'CERTIFIE' and vendeur.statut_certification != 'REFUSE' %}
+                    <button type="submit" name="action" value="refuser" class="btn btn-sm btn-outline-danger">Refuser la certification</button>
+                {% endif %}
+                {% if vendeur.statut_certification == 'CERTIFIE' %}
+                    <button type="submit" name="action" value="suspendre" class="btn btn-sm btn-outline-warning">Suspendre la certification</button>
+                {% endif %}
+                {% if vendeur.statut_certification == 'SUSPENDU' %}
+                    <button type="submit" name="action" value="reactiver" class="btn btn-sm btn-outline-success">Réactiver la certification</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="dashboard-columns">
+        <!-- Critères d'éligibilité -->
+        <div class="dash-col">
+            <div class="card-table-wrap" style="padding:1.5rem;">
+                <h3 style="font-size:1.05rem;color:var(--color-primary-dark);margin-bottom:1rem;">Contrôle des critères</h3>
+                <ul class="criteria-checklist">
+                    {% for cr in reputation.criteres_eligibilite %}
+                        <li class="criteria-item {% if cr.atteint %}met{% else %}pending{% endif %}">
+                            <span class="criteria-icon">{{ '✓' if cr.atteint else '✗' }}</span>
+                            <div class="criteria-body">
+                                <strong>{{ cr.label }}</strong>
+                                <span class="d-block text-xs text-muted">{{ cr.actuel }}</span>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Signalements -->
+        <div class="dash-col">
+            <div class="card-table-wrap" style="padding:1.5rem;">
+                <h3 style="font-size:1.05rem;color:var(--color-primary-dark);margin-bottom:1rem;">Signalements associés ({{ signalements|length }})</h3>
+                {% if signalements %}
+                    <ul class="conv-meta-list">
+                        {% for s in signalements %}
+                            <li>
+                                <div>
+                                    <strong>{{ s.motif }}</strong>
+                                    <span class="d-block text-xs text-muted">Annonce : {{ s.produit_nom }} · {{ s.date_creation[:10] }}</span>
+                                </div>
+                                <span class="status-badge status-{{ s.statut|lower }}">{{ s.statut }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted text-sm">Aucun signalement enregistré contre ce vendeur.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Commentaires des acheteurs -->
+    <div class="card-table-wrap mt-4" style="padding:1.5rem;">
+        <h3 style="font-size:1.1rem;color:var(--color-primary-dark);margin-bottom:1rem;">Évaluations reçues ({{ avis|length }})</h3>
+        {% if avis %}
+            <div class="reviews-list">
+                {% for a in avis %}
+                    <div class="review-card">
+                        <div class="review-card-head">
+                            <div>
+                                <strong>{{ a.acheteur_prenom }} {{ a.acheteur_nom }}</strong>
+                                <span class="text-muted text-xs"> · {{ a.produit_nom }} · {{ a.date_publication[:10] }}</span>
+                            </div>
+                            <div class="review-badges">
+                                {{ afficher_etoiles(a.note_globale) }}
+                                <span class="exp-badge {% if a.type_experience == 'TRANSACTION_DECLAREE' %}exp-tx{% else %}exp-ech{% endif %}">
+                                    {{ 'Transaction déclarée' if a.type_experience == 'TRANSACTION_DECLAREE' else 'Échange' }}
+                                </span>
+                            </div>
+                        </div>
+                        {% if a.commentaire %}<p class="review-comment">{{ a.commentaire }}</p>{% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted text-sm">Aucune évaluation enregistrée pour ce vendeur.</p>
+        {% endif %}
+    </div>
+
+    <!-- Historique des décisions -->
+    <div class="card-table-wrap mt-4" style="padding:1.5rem;">
+        <h3 style="font-size:1.1rem;color:var(--color-primary-dark);margin-bottom:1rem;">Historique de certification</h3>
+        {% if historique %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Transition</th>
+                            <th>Responsable</th>
+                            <th>Motif</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in historique %}
+                            <tr>
+                                <td>{{ h.date_action }}</td>
+                                <td><code>{{ h.ancien_statut }} &rarr; {{ h.nouveau_statut }}</code></td>
+                                <td>{{ (h.admin_prenom ~ ' ' ~ h.admin_nom) if h.admin_nom else 'Vendeur / Système' }}</td>
+                                <td>{{ h.motif or '—' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted text-sm">Aucune transition enregistrée pour le moment.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

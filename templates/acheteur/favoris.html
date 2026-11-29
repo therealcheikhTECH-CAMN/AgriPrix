@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+
+{% block title %}Mes Favoris — Espace Acheteur AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('acheteur_dashboard') }}">&larr; Tableau de bord</a>
+            </div>
+            <h1 class="page-title">Mes produits favoris</h1>
+            <p class="page-subtitle">Retrouvez en un clic les récoltes que vous avez sélectionnées.</p>
+        </div>
+        <a href="{{ url_for('marketplace') }}" class="btn btn-outline-primary">Explorer d'autres offres</a>
+    </div>
+
+    {% if favoris %}
+        <div class="pgrid">
+            {% for p in favoris %}
+                {{ product_card(p, show_fav=true, is_fav=true) }}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state-box">
+            <div class="empty-icon">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            </div>
+            <h3>Aucun produit enregistré</h3>
+            <p>Lorsque vous cliquez sur le cœur d'une annonce dans la Marketplace, elle est sauvegardée ici pour un accès rapide.</p>
+            <a href="{{ url_for('marketplace') }}" class="btn btn-primary mt-2">Découvrir la Marketplace</a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+    document.querySelectorAll('.btn-favorite-heart').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const id = btn.getAttribute('data-produit-id');
+            try {
+                const res = await fetch(`/api/favoris/toggle/${id}`, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRFToken': csrfToken }
+                });
+                const data = await res.json();
+                if (data.succes && data.action === 'supprime') {
+                    btn.closest('.pcard').remove();
+                }
+            } catch(err) { console.error(err); }
+        });
+    });
+</script>
+{% endblock %}

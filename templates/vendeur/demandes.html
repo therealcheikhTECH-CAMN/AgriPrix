@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_message %}
+
+{% block title %}Messages Reçus — Espace Vendeur AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('vendeur_dashboard') }}">&larr; Tableau de bord</a>
+            </div>
+            <h1 class="page-title">Messages &amp; demandes reçus</h1>
+            <p class="page-subtitle">Répondez directement aux acheteurs intéressés par vos récoltes.</p>
+        </div>
+        <div class="filter-pills-bar">
+            <a href="{{ url_for('vendeur_demandes') }}" class="pill-btn {% if not statut_filtre %}active{% endif %}">Tous</a>
+            <a href="{{ url_for('vendeur_demandes', statut='NON_LU') }}" class="pill-btn {% if statut_filtre == 'NON_LU' %}active{% endif %}">Non lus</a>
+            <a href="{{ url_for('vendeur_demandes', statut='LU') }}" class="pill-btn {% if statut_filtre == 'LU' %}active{% endif %}">Lus</a>
+            <a href="{{ url_for('vendeur_demandes', statut='REPONDU') }}" class="pill-btn {% if statut_filtre == 'REPONDU' %}active{% endif %}">Répondus</a>
+            <a href="{{ url_for('vendeur_demandes', statut='ARCHIVE') }}" class="pill-btn {% if statut_filtre == 'ARCHIVE' %}active{% endif %}">Archivés</a>
+        </div>
+    </div>
+
+    <div class="card-table-wrap">
+        {% if demandes %}
+            <div class="contacts-grid-full">
+                {% for d in demandes %}
+                    <div class="contact-card-box {% if d.statut == 'NON_LU' %}unread-card{% endif %}">
+                        <div class="contact-card-top">
+                            <div>
+                                <span class="buyer-name-title">{{ d.nom_acheteur or (d.acheteur_prenom ~ ' ' ~ d.acheteur_nom) }}</span>
+                                <span class="d-block text-muted text-sm">{{ d.date_creation[:16] }}</span>
+                            </div>
+                            {{ badge_statut_message(d.statut) }}
+                        </div>
+
+                        <div>
+                            <span class="product-context-badge">Annonce : {{ d.produit_nom }}</span>
+                            {% if d.quantite_recherchee %}
+                                <span class="product-price-tag">Qté : {{ "{:,.0f}".format(d.quantite_recherchee).replace(',', ' ') }} {{ d.unite_recherchee }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="contact-message-content">
+                            <p>"{{ d.message }}"</p>
+                        </div>
+
+                        <div class="contact-card-bottom">
+                            <div class="buyer-contacts-info">
+                                {% if d.telephone_contact %}<span><strong>Tél. :</strong> {{ d.telephone_contact }}</span>{% endif %}
+                                <span class="text-xs text-muted">{{ d.nb_reponses }} réponse{{ 's' if d.nb_reponses > 1 else '' }}</span>
+                            </div>
+                            <a href="{{ url_for('conversation_detail', contact_id=d.id) }}" class="btn btn-sm btn-primary">
+                                Ouvrir &amp; répondre
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <h3>Aucun message dans cette catégorie</h3>
+                <p>Les demandes envoyées par les acheteurs sur vos annonces apparaîtront ici.</p>
+                <a href="{{ url_for('vendeur_produits') }}" class="btn btn-outline-primary mt-2">Voir mes annonces</a>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

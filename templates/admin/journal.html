@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Journal d'Audit — Administration AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('admin_dashboard') }}">&larr; Tableau de bord admin</a>
+            </div>
+            <h1 class="page-title">Journal d'Audit & Sécurité</h1>
+            <p class="page-subtitle">Historique traçable de toutes les opérations administratives sensibles.</p>
+        </div>
+    </div>
+
+    <div class="card-table-wrap">
+        {% if logs %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date & Heure</th>
+                            <th>Administrateur</th>
+                            <th>Action réalisée</th>
+                            <th>Cible / Élément affecté</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in logs %}
+                            <tr>
+                                <td>#{{ l.id }}</td>
+                                <td><code>{{ l.date_action }}</code></td>
+                                <td>
+                                    <strong>{{ l.admin_prenom }} {{ l.admin_nom }}</strong>
+                                    <span class="d-block text-muted text-xs">{{ l.admin_email }}</span>
+                                </td>
+                                <td><span class="badge-action">{{ l.action }}</span></td>
+                                <td><strong>{{ l.cible }}</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </div>
+                <h3>Journal vierge</h3>
+                <p>Aucune action de modération ou de suspension n'a encore été enregistrée.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

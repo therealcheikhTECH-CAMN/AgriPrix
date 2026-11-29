@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_certification %}
+
+{% block title %}Certification des vendeurs — Administration AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                <a href="{{ url_for('admin_dashboard') }}">&larr; Tableau de bord admin</a>
+            </div>
+            <h1 class="page-title">Certification des vendeurs</h1>
+            <p class="page-subtitle">Examinez la réputation réelle, les avis et les signalements avant toute attribution du badge « Vendeur certifié AgriPrix ».</p>
+        </div>
+        <div class="filter-pills-bar">
+            <a href="{{ url_for('admin_certifications') }}" class="pill-btn {% if not statut_filtre %}active{% endif %}">Tous</a>
+            <a href="{{ url_for('admin_certifications', statut='EN_EXAMEN') }}" class="pill-btn {% if statut_filtre == 'EN_EXAMEN' %}active{% endif %}">En examen</a>
+            <a href="{{ url_for('admin_certifications', statut='ELIGIBLE') }}" class="pill-btn {% if statut_filtre == 'ELIGIBLE' %}active{% endif %}">Éligibles</a>
+            <a href="{{ url_for('admin_certifications', statut='CERTIFIE') }}" class="pill-btn {% if statut_filtre == 'CERTIFIE' %}active{% endif %}">Certifiés</a>
+            <a href="{{ url_for('admin_certifications', statut='REFUSE') }}" class="pill-btn {% if statut_filtre == 'REFUSE' %}active{% endif %}">Refusés</a>
+            <a href="{{ url_for('admin_certifications', statut='SUSPENDU') }}" class="pill-btn {% if statut_filtre == 'SUSPENDU' %}active{% endif %}">Suspendus</a>
+            <a href="{{ url_for('admin_certifications', statut='NON_CERTIFIE') }}" class="pill-btn {% if statut_filtre == 'NON_CERTIFIE' %}active{% endif %}">Non certifiés</a>
+        </div>
+    </div>
+
+    <div class="card-table-wrap">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Vendeur</th>
+                        <th>Note moyenne</th>
+                        <th>Avis (distincts)</th>
+                        <th>% Positifs</th>
+                        <th>Signalements ouverts</th>
+                        <th>Statut certification</th>
+                        <th class="text-right">Dossier</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vendeurs %}
+                        <tr>
+                            <td>
+                                <strong>{{ v.prenom }} {{ v.nom }}</strong>
+                                {% if v.nom_commercial %}<span class="d-block text-muted text-xs">{{ v.nom_commercial }}</span>{% endif %}
+                                <span class="d-block text-muted text-xs">{{ v.region }} · {{ v.email }}</span>
+                            </td>
+                            <td>
+                                {% if v.reputation.nb_avis > 0 %}
+                                    <strong>★ {{ "%.2f"|format(v.reputation.note_moyenne) }} / 5</strong>
+                                {% else %}
+                                    <span class="text-muted">Aucun avis</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ v.reputation.nb_avis }} ({{ v.reputation.nb_acheteurs_distincts }})</td>
+                            <td>{{ "%.1f"|format(v.reputation.pct_positifs) }} %</td>
+                            <td>
+                                {% if v.reputation.nb_signalements_ouverts > 0 %}
+                                    <span class="status-badge status-ouvert">{{ v.reputation.nb_signalements_ouverts }} ouvert(s)</span>
+                                {% else %}
+                                    <span class="text-muted">0</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ badge_statut_certification(v.statut_certification) }}</td>
+                            <td class="text-right">
+                                <a href="{{ url_for('admin_certification_detail', vendeur_id=v.id) }}" class="btn btn-xs btn-primary">
+                                    Examiner le dossier
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

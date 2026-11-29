@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Connexion — AgriPrix Sénégal{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        
+        <div class="auth-header">
+            <div class="auth-icon-circle">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </div>
+            <h1 class="auth-title">Connexion à AgriPrix</h1>
+            <p class="auth-subtitle">Accédez à votre espace dédié producteur, acheteur ou administrateur.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('connexion', next=request.args.get('next')) }}" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            <div class="form-group">
+                <label for="identifiant" class="form-label">Adresse email</label>
+                <div class="input-icon-wrap">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    <input type="email" id="identifiant" name="identifiant" value="{{ identifiant if identifiant else '' }}" required class="form-input" placeholder="votre.email@exemple.sn" autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="label-flex">
+                    <label for="mot_de_passe" class="form-label">Mot de passe</label>
+                    <a href="{{ url_for('mot_de_passe_oublie') }}" class="forgot-link">Mot de passe oublié ?</a>
+                </div>
+                <div class="input-icon-wrap">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <input type="password" id="mot_de_passe" name="mot_de_passe" required class="form-input" placeholder="Votre mot de passe">
+                </div>
+            </div>
+
+            <div class="form-actions mt-4">
+                <button type="submit" class="btn btn-primary w-100 btn-lg">
+                    Se connecter
+                </button>
+            </div>
+        </form>
+
+        <div class="auth-footer">
+            <p>Pas encore inscrit ? <a href="{{ url_for('inscription') }}">Créer un compte gratuitement</a>.</p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

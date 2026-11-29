@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_statut_message %}
+
+{% block title %}Conversation — {{ contact.produit_nom }} — AgriPrix{% endblock %}
+
+{% block content %}
+<div class="content-container">
+
+    <div class="dashboard-header">
+        <div>
+            <div class="breadcrumb-nav">
+                {% if current_user.role == 'vendeur' %}
+                    <a href="{{ url_for('vendeur_demandes') }}">&larr; Retour aux messages reçus</a>
+                {% else %}
+                    <a href="{{ url_for('acheteur_demandes') }}">&larr; Retour à mes conversations</a>
+                {% endif %}
+            </div>
+            <h1 class="page-title">Échange au sujet de : {{ contact.produit_nom }}</h1>
+            <p class="page-subtitle">
+                Entre <strong>{{ contact.nom_acheteur or (contact.acheteur_prenom ~ ' ' ~ contact.acheteur_nom) }}</strong> (Acheteur)
+                et <strong>{{ contact.vendeur_commercial or (contact.vendeur_prenom ~ ' ' ~ contact.vendeur_nom) }}</strong> (Producteur)
+            </p>
+        </div>
+        <div class="header-action-btns">
+            {{ badge_statut_message(contact.statut) }}
+            <a href="{{ url_for('produit_detail', produit_id=contact.produit_id) }}" class="btn btn-sm btn-outline-primary">Voir l'annonce</a>
+            {% if contact.statut != 'ARCHIVE' %}
+                <form method="POST" action="{{ url_for('conversation_changer_statut', contact_id=contact.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="statut" value="ARCHIVE">
+                    <button type="submit" class="btn btn-sm btn-ghost">Archiver</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="conversation-layout">
+        <!-- Contexte produit & demande -->
+        <aside class="conversation-sidebar">
+            <div class="card-table-wrap" style="padding:1.25rem;">
+                <h3 style="font-size:1rem;color:var(--color-primary-dark);margin-bottom:.75rem;">Détails de la demande</h3>
+                <ul class="conv-meta-list">
+                    <li><span>Produit :</span><strong>{{ contact.produit_nom }}</strong></li>
+                    <li><span>Prix annoncé :</span><strong>{{ "{:,.0f}".format(contact.produit_prix).replace(',', ' ') }} FCFA / {{ contact.produit_unite }}</strong></li>
+                    <li><span>Région :</span><strong>{{ contact.produit_region }}</strong></li>
+                    {% if contact.quantite_recherchee %}
+                        <li><span>Quantité demandée :</span><strong>{{ "{:,.0f}".format(contact.quantite_recherchee).replace(',', ' ') }} {{ contact.unite_recherchee or contact.produit_unite }}</strong></li>
+                    {% endif %}
+                    {% if contact.telephone_contact %}
+                        <li><span>Tél. acheteur :</span><strong>{{ contact.telephone_contact }}</strong></li>
+                    {% endif %}
+                    {% if current_user.role == 'acheteur' and contact.vendeur_afficher_tel and contact.vendeur_tel %}
+                        <li><span>Tél. producteur :</span><strong>{{ contact.vendeur_tel }}</strong></li>
+                    {% endif %}
+                </ul>
+                <p class="text-xs text-muted mt-3">
+                    Rappel : les échanges et modalités de livraison ou paiement se font directement entre vous. AgriPrix ne prélève aucune commission.
+                </p>
+
+                <!-- Déclaration de transaction réalisée (sans paiement en ligne) -->
+                <div class="tx-declare-box mt-3">
+                    <h4 style="font-size:.88rem;color:var(--color-primary-dark);margin-bottom:.4rem;">Statut de la transaction</h4>
+                    {% if contact.transaction_declaree_acheteur and contact.transaction_declaree_vendeur %}
+                        <span class="exp-badge exp-tx">✓ Transaction déclarée réalisée par les deux parties</span>
+                    {% else %}
+                        {% set deja_declare = (current_user.id == contact.acheteur_id and contact.transaction_declaree_acheteur) or (current_user.id == contact.vendeur_id and contact.transaction_declaree_vendeur) %}
+                        {% if deja_declare %}
+                            <span class="exp-badge exp-ech">Vous avez déclaré la transaction réalisée (en attente de confirmation de l'autre partie).</span>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('conversation_declarer_transaction', contact_id=contact.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                                <button type="submit" class="btn btn-xs btn-outline-success w-100">Déclarer la transaction réalisée</button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+
+                <!-- Évaluation du vendeur (réservée à l'acheteur) -->
+                {% if current_user.role == 'acheteur' and current_user.id == contact.acheteur_id %}
+                    <div class="eval-cta-box mt-3">
+                        {% if evaluation_existante %}
+                            <div class="notice-box info">
+                                <strong>Avis publié : ★ {{ evaluation_existante.note_globale }} / 5</strong>
+                                <span class="d-block text-xs mt-1">Merci pour votre évaluation ({{ 'Transaction déclarée' if evaluation_existante.type_experience == 'TRANSACTION_DECLAREE' else 'Échange' }}).</span>
+                            </div>
+                        {% elif peut_evaluer %}
+                            <a href="{{ url_for('evaluer_vendeur', contact_id=contact.id) }}" class="btn btn-sm btn-primary w-100">
+                                ★ Évaluer ce vendeur
+                            </a>
+                        {% else %}
+                            <p class="text-xs text-muted">{{ raison_non_eligible }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Fil de discussion -->
+        <section class="conversation-main">
+            <div class="card-table-wrap" style="padding:1.5rem;">
+                <div class="messages-thread">
+                    <!-- Premier message (demande initiale) -->
+                    <div class="msg-bubble {% if current_user.id == contact.acheteur_id %}mine{% else %}theirs{% endif %}">
+                        <div class="msg-meta">
+                            <strong>{{ contact.nom_acheteur or (contact.acheteur_prenom ~ ' ' ~ contact.acheteur_nom) }}</strong>
+                            <span>{{ contact.date_creation[:16] }}</span>
+                        </div>
+                        <p>{{ contact.message }}</p>
+                    </div>
+
+                    <!-- Réponses suivantes -->
+                    {% for m in reponses %}
+                        <div class="msg-bubble {% if current_user.id == m.expediteur_id %}mine{% else %}theirs{% endif %}">
+                            <div class="msg-meta">
+                                <strong>{{ m.expediteur_prenom }} {{ m.expediteur_nom }}</strong>
+                                <span>{{ m.date_envoi[:16] }}</span>
+                            </div>
+                            <p>{{ m.contenu }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Formulaire de réponse -->
+                <form method="POST" action="{{ url_for('conversation_repondre', contact_id=contact.id) }}" class="reply-form mt-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group mb-2">
+                        <label for="contenu" class="form-label">Votre réponse</label>
+                        <textarea id="contenu" name="contenu" rows="3" required class="form-textarea" placeholder="Écrivez votre réponse ici..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Envoyer la réponse</button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+</div>
+{% endblock %}
